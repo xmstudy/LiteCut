@@ -1,0 +1,843 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LiteCut - 主界面原型图 v2</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+  :root {
+    --bg-base: #08090d;
+    --bg-surface: #0e1017;
+    --bg-elevated: #141620;
+    --bg-overlay: #1a1d2a;
+    --bg-hover: #1f2233;
+    --bg-active: #262a3d;
+    --border-subtle: rgba(255,255,255,.06);
+    --border-default: rgba(255,255,255,.08);
+    --border-strong: rgba(255,255,255,.12);
+    --text-primary: #eef0f6;
+    --text-secondary: #8b8fa7;
+    --text-tertiary: #5a5e73;
+    --text-disabled: #3d4055;
+    --accent: #6366f1;
+    --accent-light: #818cf8;
+    --accent-glow: rgba(99,102,241,.15);
+    --accent-2: #f97316;
+    --accent-2-glow: rgba(249,115,22,.15);
+    --accent-3: #22d3ee;
+    --accent-3-glow: rgba(34,211,238,.12);
+    --accent-green: #10b981;
+    --accent-red: #f43f5e;
+    --accent-yellow: #fbbf24;
+    --accent-pink: #ec4899;
+    --gradient-brand: linear-gradient(135deg, #6366f1, #8b5cf6, #a855f7);
+    --gradient-warm: linear-gradient(135deg, #f97316, #ef4444);
+    --gradient-cool: linear-gradient(135deg, #06b6d4, #3b82f6);
+    --gradient-neon: linear-gradient(135deg, #22d3ee, #6366f1);
+    --shadow-glow: 0 0 20px rgba(99,102,241,.1);
+    --shadow-lg: 0 12px 40px rgba(0,0,0,.5);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --radius-xl: 16px;
+    --font-sans: 'Inter', 'Noto Sans SC', -apple-system, sans-serif;
+    --font-mono: 'JetBrains Mono', 'Consolas', monospace;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    font-family: var(--font-sans);
+    background: var(--bg-base);
+    color: var(--text-primary);
+    min-height: 100vh;
+    padding: 40px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* 图标系统 */
+  .icon { display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .icon svg { width: 1em; height: 1em; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  .icon-sm svg { width: 14px; height: 14px; }
+  .icon-md svg { width: 18px; height: 18px; }
+  .icon-lg svg { width: 22px; height: 22px; }
+
+  .page-header { text-align: center; margin-bottom: 40px; }
+  .page-header h1 { font-size: 32px; font-weight: 800; letter-spacing: -.5px;
+    background: var(--gradient-brand); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+  .page-header p { color: var(--text-secondary); font-size: 14px; margin-top: 8px; font-weight: 400; }
+
+  /* ======== 窗口壳 ======== */
+  .window { width: 1340px; max-width: 98vw; background: var(--bg-surface); border-radius: var(--radius-xl);
+    border: 1px solid var(--border-default); overflow: hidden; box-shadow: var(--shadow-lg); }
+
+  /* 标题栏 */
+  .titlebar { height: 36px; background: var(--bg-surface); display: flex; align-items: center;
+    justify-content: space-between; padding: 0 12px; border-bottom: 1px solid var(--border-subtle);
+    -webkit-app-region: drag; }
+  .titlebar-left { display: flex; align-items: center; gap: 10px; }
+  .titlebar-logo { width: 18px; height: 18px; border-radius: 5px; background: var(--gradient-brand);
+    display: flex; align-items: center; justify-content: center; }
+  .titlebar-logo svg { width: 10px; height: 10px; stroke: #fff; fill: none; stroke-width: 2.5; }
+  .titlebar-text { font-size: 11.5px; color: var(--text-tertiary); font-weight: 500; }
+  .titlebar-btns { display: flex; }
+  .titlebar-btn { width: 46px; height: 36px; display: flex; align-items: center; justify-content: center;
+    color: var(--text-tertiary); cursor: pointer; transition: all .15s; border-radius: 0; }
+  .titlebar-btn:hover { background: rgba(255,255,255,.06); color: var(--text-secondary); }
+  .titlebar-btn.close:hover { background: var(--accent-red); color: #fff; }
+  .titlebar-btn svg { width: 10px; height: 10px; stroke: currentColor; fill: none; stroke-width: 1.5; }
+
+  /* 菜单栏 */
+  .menubar { height: 28px; background: var(--bg-surface); display: flex; align-items: center;
+    padding: 0 16px; gap: 2px; border-bottom: 1px solid var(--border-subtle); font-size: 11.5px; }
+  .menu-item { padding: 3px 10px; border-radius: 4px; color: var(--text-tertiary); cursor: pointer;
+    transition: all .15s; font-weight: 400; }
+  .menu-item:hover { background: rgba(255,255,255,.06); color: var(--text-secondary); }
+
+  /* 导航栏 */
+  .navbar { height: 52px; background: var(--bg-surface); display: flex; align-items: center;
+    justify-content: space-between; padding: 0 20px; border-bottom: 1px solid var(--border-default); }
+  .nav-left { display: flex; align-items: center; gap: 14px; }
+  .nav-brand { font-size: 17px; font-weight: 800; background: var(--gradient-brand);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent; letter-spacing: -.3px;
+    display: flex; align-items: center; gap: 7px; }
+  .nav-brand .icon { -webkit-text-fill-color: initial; color: var(--accent); }
+  .nav-sep { width: 1px; height: 24px; background: var(--border-default); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 7px 16px; border-radius: var(--radius);
+    font-size: 12px; font-weight: 600; cursor: pointer; border: none; transition: all .2s;
+    font-family: var(--font-sans); }
+  .btn-primary { background: var(--accent); color: #fff; box-shadow: 0 2px 12px rgba(99,102,241,.3); }
+  .btn-primary:hover { background: var(--accent-light); transform: translateY(-1px);
+    box-shadow: 0 4px 20px rgba(99,102,241,.4); }
+  .btn-warm { background: var(--accent-2); color: #fff; box-shadow: 0 2px 12px rgba(249,115,22,.25); }
+  .btn-warm:hover { background: #fb923c; transform: translateY(-1px); }
+  .btn-ghost { background: transparent; color: var(--text-secondary); }
+  .btn-ghost:hover { background: var(--bg-hover); color: var(--text-primary); }
+  .btn-outline { background: transparent; color: var(--text-secondary); border: 1px solid var(--border-default); }
+  .btn-outline:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+  .nav-right { display: flex; align-items: center; gap: 8px; }
+  .nav-icon-btn { width: 34px; height: 34px; display: flex; align-items: center; justify-content: center;
+    border-radius: var(--radius); cursor: pointer; color: var(--text-tertiary); transition: all .15s; }
+  .nav-icon-btn:hover { background: var(--bg-hover); color: var(--text-secondary); }
+
+  /* ======== 主内容区 ======== */
+  .main { display: flex; height: 500px; }
+
+  /* 左侧 - 素材区 */
+  .panel-left { width: 230px; background: var(--bg-surface); border-right: 1px solid var(--border-subtle);
+    display: flex; flex-direction: column; }
+  .panel-head { height: 38px; padding: 0 14px; display: flex; align-items: center; justify-content: space-between;
+    border-bottom: 1px solid var(--border-subtle); }
+  .panel-title { font-size: 11.5px; font-weight: 600; color: var(--text-secondary);
+    display: flex; align-items: center; gap: 6px; text-transform: uppercase; letter-spacing: .5px; }
+  .panel-action { width: 22px; height: 22px; display: flex; align-items: center; justify-content: center;
+    border-radius: 5px; cursor: pointer; color: var(--text-tertiary); transition: all .15s; }
+  .panel-action:hover { background: var(--accent-glow); color: var(--accent); }
+  .panel-tabs { display: flex; padding: 6px 10px; gap: 4px; border-bottom: 1px solid var(--border-subtle); }
+  .ptab { padding: 5px 10px; font-size: 11px; border-radius: 6px; cursor: pointer;
+    color: var(--text-tertiary); transition: all .15s; font-weight: 500; }
+  .ptab.active { color: var(--text-primary); background: var(--bg-hover); }
+  .media-list { flex: 1; padding: 8px; overflow-y: auto; display: flex; flex-direction: column; gap: 4px; }
+  .media-item { display: flex; align-items: center; gap: 10px; padding: 7px 8px; border-radius: var(--radius);
+    cursor: pointer; transition: all .15s; border: 1px solid transparent; }
+  .media-item:hover { background: var(--bg-hover); border-color: var(--border-subtle); }
+  .media-thumb { width: 52px; height: 34px; border-radius: 5px; overflow: hidden; flex-shrink: 0;
+    position: relative; }
+  .media-thumb-inner { width: 100%; height: 100%; display: flex; align-items: center; justify-content: center;
+    font-size: 11px; }
+  .mt-a { background: linear-gradient(135deg, #312e81, #4338ca); color: #818cf8; }
+  .mt-b { background: linear-gradient(135deg, #7f1d1d, #b91c1c); color: #fca5a5; }
+  .mt-c { background: linear-gradient(135deg, #064e3b, #047857); color: #6ee7b7; }
+  .mt-d { background: linear-gradient(135deg, #78350f, #b45309); color: #fcd34d; }
+  .media-thumb .dur { position: absolute; bottom: 2px; right: 3px; font-size: 8px; color: #fff;
+    background: rgba(0,0,0,.7); padding: 1px 3px; border-radius: 2px; font-family: var(--font-mono); }
+  .media-info { flex: 1; min-width: 0; }
+  .media-name { font-size: 11.5px; font-weight: 500; color: var(--text-primary);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .media-meta { font-size: 10px; color: var(--text-tertiary); margin-top: 2px;
+    font-family: var(--font-mono); }
+  .media-type-badge { font-size: 9px; padding: 1px 5px; border-radius: 3px; font-weight: 600; }
+  .badge-video { background: rgba(99,102,241,.15); color: var(--accent-light); }
+  .badge-audio { background: rgba(34,211,238,.12); color: var(--accent-3); }
+  .drop-zone { margin: 6px 8px 8px; border: 1.5px dashed var(--border-strong); border-radius: var(--radius);
+    padding: 18px 12px; text-align: center; color: var(--text-tertiary); font-size: 11px;
+    transition: all .25s; cursor: pointer; }
+  .drop-zone:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-glow); }
+  .drop-zone .drop-icon { font-size: 20px; margin-bottom: 4px; opacity: .6; }
+
+  /* 中间 - 预览区 */
+  .panel-center { flex: 1; display: flex; flex-direction: column; background: var(--bg-base); }
+  .preview-screen { flex: 1; display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden; }
+  .preview-video {
+    width: 88%; aspect-ratio: 16/9; border-radius: var(--radius);
+    background: linear-gradient(135deg, #0c0d14, #111827 40%, #0f172a);
+    position: relative; overflow: hidden;
+    box-shadow: 0 0 60px rgba(99,102,241,.05);
+  }
+  .preview-video::before { content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 35% 30%, rgba(99,102,241,.08), transparent 65%),
+                radial-gradient(ellipse at 70% 70%, rgba(249,115,22,.05), transparent 60%); }
+  .preview-play { position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%);
+    width: 52px; height: 52px; border-radius: 50%;
+    background: rgba(255,255,255,.08); backdrop-filter: blur(16px);
+    border: 1px solid rgba(255,255,255,.1);
+    display: flex; align-items: center; justify-content: center;
+    cursor: pointer; transition: all .25s; z-index: 2; }
+  .preview-play:hover { background: rgba(255,255,255,.14); transform: translate(-50%,-50%) scale(1.08); }
+  .preview-play svg { width: 18px; height: 20px; fill: #fff; stroke: none; margin-left: 2px; }
+  .preview-info { position: absolute; top: 12px; left: 14px; display: flex; gap: 8px; z-index: 2; }
+  .preview-badge { padding: 3px 8px; border-radius: 5px; font-size: 10px; font-weight: 600;
+    background: rgba(0,0,0,.6); backdrop-filter: blur(8px); border: 1px solid rgba(255,255,255,.06); }
+  .pb-res { color: var(--accent-3); }
+  .pb-fps { color: var(--accent-yellow); }
+  .preview-controls { height: 48px; background: var(--bg-surface);
+    display: flex; align-items: center; padding: 0 16px; gap: 10px;
+    border-top: 1px solid var(--border-subtle); }
+  .ctrl-btn { width: 30px; height: 30px; display: flex; align-items: center; justify-content: center;
+    border-radius: 6px; cursor: pointer; color: var(--text-tertiary); transition: all .15s; }
+  .ctrl-btn:hover { color: var(--text-primary); background: var(--bg-hover); }
+  .ctrl-btn.active { color: var(--accent); }
+  .ctrl-progress { flex: 1; height: 4px; background: var(--bg-hover); border-radius: 2px;
+    cursor: pointer; position: relative; }
+  .ctrl-progress-fill { width: 35%; height: 100%; background: var(--accent); border-radius: 2px;
+    position: relative; }
+  .ctrl-progress-fill::after { content: ''; position: absolute; right: -5px; top: -3px;
+    width: 10px; height: 10px; background: #fff; border-radius: 50%;
+    box-shadow: 0 0 6px rgba(99,102,241,.5); }
+  .ctrl-time { font-size: 10.5px; color: var(--text-tertiary); font-family: var(--font-mono); white-space: nowrap; }
+
+  /* 右侧 - 功能面板（插件式） */
+  .panel-right { width: 272px; background: var(--bg-surface); border-left: 1px solid var(--border-subtle);
+    display: flex; flex-direction: column; }
+  .rtabs { display: flex; border-bottom: 1px solid var(--border-subtle); }
+  .rtab { flex: 1; height: 40px; display: flex; align-items: center; justify-content: center;
+    gap: 5px; font-size: 11.5px; font-weight: 500; cursor: pointer;
+    color: var(--text-tertiary); border-bottom: 2px solid transparent; transition: all .15s; }
+  .rtab.active { color: var(--accent-light); border-bottom-color: var(--accent); }
+  .rtab:hover:not(.active) { color: var(--text-secondary); }
+  .rpanel { flex: 1; overflow-y: auto; padding: 12px; }
+
+  /* 插件卡片 */
+  .plugin-section { margin-bottom: 16px; }
+  .plugin-section-title { font-size: 10px; font-weight: 600; text-transform: uppercase;
+    letter-spacing: .8px; color: var(--text-tertiary); margin-bottom: 8px;
+    display: flex; align-items: center; gap: 6px; }
+  .plugin-card { padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius);
+    margin-bottom: 6px; cursor: pointer; transition: all .2s; position: relative;
+    background: var(--bg-elevated); }
+  .plugin-card:hover { border-color: var(--accent); background: var(--bg-hover);
+    box-shadow: 0 0 16px rgba(99,102,241,.08); }
+  .plugin-card.installed { border-color: rgba(16,185,129,.2); }
+  .plugin-top { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+  .plugin-icon { width: 32px; height: 32px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center; font-size: 15px; flex-shrink: 0; }
+  .pi-ae { background: linear-gradient(135deg, #1a0a3e, #3b0a8e); color: #a78bfa;
+    border: 1px solid rgba(167,139,250,.2); }
+  .pi-stab { background: linear-gradient(135deg, #0c2135, #1e3a5f); color: var(--accent-3);
+    border: 1px solid rgba(34,211,238,.15); }
+  .pi-sub { background: linear-gradient(135deg, #0b2e1f, #065f46); color: var(--accent-green);
+    border: 1px solid rgba(16,185,129,.15); }
+  .pi-enhance { background: linear-gradient(135deg, #3b1508, #78350f); color: var(--accent-yellow);
+    border: 1px solid rgba(251,191,36,.15); }
+  .pi-lut { background: linear-gradient(135deg, #2d0a3e, #701a75); color: var(--accent-pink);
+    border: 1px solid rgba(236,72,153,.15); }
+  .pi-trans { background: linear-gradient(135deg, #1a1a2e, #3730a3); color: #93c5fd;
+    border: 1px solid rgba(147,197,253,.15); }
+  .pi-audio { background: linear-gradient(135deg, #0a2540, #0e4d6e); color: #67e8f9;
+    border: 1px solid rgba(103,232,249,.15); }
+  .plugin-name { font-size: 12px; font-weight: 600; color: var(--text-primary); }
+  .plugin-vendor { font-size: 10px; color: var(--text-tertiary); }
+  .plugin-desc { font-size: 10.5px; color: var(--text-tertiary); line-height: 1.5; }
+  .plugin-footer { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
+  .plugin-tag { font-size: 9px; padding: 2px 6px; border-radius: 4px;
+    background: rgba(255,255,255,.04); color: var(--text-tertiary); font-weight: 500; }
+  .plugin-status { font-size: 9px; padding: 2px 8px; border-radius: 4px; font-weight: 600; }
+  .ps-active { background: rgba(16,185,129,.12); color: var(--accent-green); }
+  .ps-install { background: rgba(99,102,241,.12); color: var(--accent-light); cursor: pointer; }
+  .plugin-badge-ae { position: absolute; top: 8px; right: 8px; font-size: 8px; padding: 2px 5px;
+    border-radius: 3px; background: linear-gradient(135deg, #3b0a8e, #7c3aed); color: #e0d0ff;
+    font-weight: 700; letter-spacing: .3px; }
+
+  /* ======== 多轨道时间轴 ======== */
+  .timeline { background: var(--bg-base); border-top: 1px solid var(--border-default); }
+  .tl-toolbar { height: 36px; display: flex; align-items: center; padding: 0 14px; gap: 4px;
+    border-bottom: 1px solid var(--border-subtle); background: var(--bg-surface); }
+  .tl-btn { height: 28px; padding: 0 8px; display: flex; align-items: center; gap: 4px;
+    border-radius: 5px; font-size: 10.5px; font-weight: 500; color: var(--text-tertiary);
+    cursor: pointer; transition: all .15s; background: none; border: none; font-family: var(--font-sans); }
+  .tl-btn:hover { background: var(--bg-hover); color: var(--text-secondary); }
+  .tl-btn.active { color: var(--accent); background: var(--accent-glow); }
+  .tl-sep { width: 1px; height: 16px; background: var(--border-subtle); margin: 0 4px; }
+  .tl-spacer { flex: 1; }
+  .tl-zoom { display: flex; align-items: center; gap: 6px; }
+  .tl-zoom-bar { width: 72px; height: 3px; background: var(--bg-hover); border-radius: 2px; }
+  .tl-zoom-fill { width: 55%; height: 100%; background: var(--accent); border-radius: 2px; }
+
+  .tl-body { display: flex; }
+  .tl-labels { width: 120px; border-right: 1px solid var(--border-subtle); flex-shrink: 0; }
+  .tl-label { height: 40px; padding: 0 10px; display: flex; align-items: center; gap: 6px;
+    font-size: 10px; font-weight: 500; color: var(--text-tertiary); border-bottom: 1px solid var(--border-subtle);
+    text-transform: uppercase; letter-spacing: .3px; }
+  .tl-label-icon { width: 18px; height: 18px; border-radius: 4px;
+    display: flex; align-items: center; justify-content: center; font-size: 9px; }
+  .tl-label-icon.video { background: rgba(99,102,241,.15); color: var(--accent-light); }
+  .tl-label-icon.audio1 { background: rgba(34,211,238,.12); color: var(--accent-3); }
+  .tl-label-icon.audio2 { background: rgba(16,185,129,.12); color: var(--accent-green); }
+  .tl-label-icon.fx { background: rgba(236,72,153,.12); color: var(--accent-pink); }
+  .tl-label .mute { width: 16px; height: 16px; border-radius: 3px; margin-left: auto;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 8px; cursor: pointer; color: var(--text-disabled);
+    transition: all .15s; }
+  .tl-label .mute:hover { color: var(--accent-red); background: rgba(244,63,94,.1); }
+
+  .tl-tracks { flex: 1; overflow: hidden; position: relative; }
+  .tl-ruler-row { height: 22px; display: flex; align-items: flex-end; padding: 0 8px;
+    border-bottom: 1px solid var(--border-subtle); position: relative; }
+  .tl-ruler-mark { flex: 1; font-size: 8px; color: var(--text-disabled);
+    font-family: var(--font-mono); padding-bottom: 4px; position: relative; }
+  .tl-ruler-mark::after { content: ''; position: absolute; bottom: 0; left: 0;
+    width: 1px; height: 6px; background: rgba(255,255,255,.06); }
+  .tl-ruler-mark.major { color: var(--text-tertiary); }
+  .tl-ruler-mark.major::after { height: 10px; background: rgba(255,255,255,.1); }
+
+  .tl-track-row { height: 40px; display: flex; align-items: center; padding: 4px 8px;
+    gap: 2px; border-bottom: 1px solid var(--border-subtle); position: relative; }
+  .tl-clip { height: 32px; border-radius: 5px; display: flex; align-items: center;
+    position: relative; cursor: pointer; transition: all .15s; overflow: hidden; }
+  .tl-clip:hover { transform: translateY(-1px); box-shadow: 0 2px 8px rgba(0,0,0,.4); z-index: 2; }
+  .tl-clip.selected { outline: 1.5px solid var(--accent-2); outline-offset: 1px;
+    box-shadow: 0 0 12px rgba(249,115,22,.2); }
+  /* 视频片段 */
+  .vc-1 { width: 26%; background: linear-gradient(90deg, #312e81, #3730a3); }
+  .vc-2 { width: 20%; background: linear-gradient(90deg, #7f1d1d, #991b1b); }
+  .vc-3 { width: 30%; background: linear-gradient(90deg, #065f46, #047857); }
+  .vc-4 { width: 16%; background: linear-gradient(90deg, #78350f, #92400e); }
+  /* 音频片段 */
+  .ac-1 { width: 46%; background: linear-gradient(90deg, #0c4a6e, #075985); }
+  .ac-2 { width: 48%; background: linear-gradient(90deg, #164e63, #155e75); margin-left: 46.5%; }
+  .ac-3 { width: 60%; background: linear-gradient(90deg, #064e3b, #065f46); margin-left: 20%; }
+  .ac-4 { width: 30%; background: linear-gradient(90deg, #134e4a, #115e59); }
+  /* FX 片段 */
+  .fx-1 { width: 20%; background: linear-gradient(90deg, #4a044e, #701a75); margin-left: 10%; }
+  .fx-2 { width: 30%; background: linear-gradient(90deg, #3b0764, #581c87); margin-left: 35%; }
+
+  .tl-clip-name { font-size: 9px; color: rgba(255,255,255,.75); padding: 0 8px;
+    white-space: nowrap; z-index: 1; font-weight: 500; }
+
+  /* 音频波形模拟 */
+  .tl-clip.audio-clip::before { content: ''; position: absolute; inset: 4px 6px;
+    background: repeating-linear-gradient(90deg,
+      rgba(255,255,255,.08) 0px, rgba(255,255,255,.2) 1px, rgba(255,255,255,.06) 2px,
+      rgba(255,255,255,.15) 3px, rgba(255,255,255,.05) 4px, rgba(255,255,255,.18) 5px,
+      rgba(255,255,255,.08) 6px);
+    border-radius: 2px; opacity: .6; }
+
+  .tl-playhead-line { position: absolute; top: 0; bottom: 0; left: 38%; width: 1.5px;
+    background: var(--accent-2); z-index: 20; pointer-events: none; }
+  .tl-playhead-line::before { content: ''; position: absolute; top: -2px; left: -5px;
+    width: 12px; height: 8px; background: var(--accent-2);
+    clip-path: polygon(0 0, 100% 0, 50% 100%); }
+
+  /* ======== 标注区 ======== */
+  .annotations { width: 1340px; max-width: 98vw; margin-top: 40px; }
+  .anno-title { font-size: 22px; font-weight: 700; margin-bottom: 20px; color: var(--text-primary);
+    display: flex; align-items: center; gap: 10px; }
+  .anno-title::before { content: ''; width: 4px; height: 24px; border-radius: 2px;
+    background: var(--gradient-brand); }
+  .anno-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+  .anno-card { background: var(--bg-elevated); border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-lg); padding: 20px; transition: all .2s; }
+  .anno-card:hover { border-color: var(--border-strong); box-shadow: var(--shadow-glow); }
+  .anno-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .anno-num { width: 28px; height: 28px; border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .anno-card-title { font-size: 14px; font-weight: 700; }
+  .anno-card p { font-size: 12px; color: var(--text-secondary); line-height: 1.8; }
+  .anno-card ul { list-style: none; padding: 0; margin-top: 6px; }
+  .anno-card li { font-size: 11.5px; color: var(--text-secondary); padding: 2px 0 2px 16px; position: relative; }
+  .anno-card li::before { content: ''; position: absolute; left: 4px; top: 9px;
+    width: 5px; height: 5px; border-radius: 50%; }
+  .n-purple { background: var(--gradient-brand); }
+  .n-cyan { background: var(--gradient-cool); }
+  .n-warm { background: var(--gradient-warm); }
+  .n-green { background: rgba(16,185,129,1); }
+  .n-pink { background: var(--accent-pink); }
+  .n-yellow { background: var(--accent-yellow); }
+  .d-purple::before { background: var(--accent); }
+  .d-cyan::before { background: var(--accent-3); }
+  .d-warm::before { background: var(--accent-2); }
+  .d-green::before { background: var(--accent-green); }
+  .d-pink::before { background: var(--accent-pink); }
+  .kbd { display: inline-block; padding: 1px 5px; font-size: 10px; font-family: var(--font-mono);
+    background: var(--bg-overlay); border: 1px solid var(--border-default); border-radius: 3px;
+    color: var(--text-secondary); }
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>LiteCut · 主界面原型图</h1>
+  <p>插件式架构 · 多轨道混合 · 暗色专业界面 · AE 特效导入</p>
+</div>
+
+<div class="window">
+  <!-- 标题栏 -->
+  <div class="titlebar">
+    <div class="titlebar-left">
+      <div class="titlebar-logo"><svg viewBox="0 0 16 16"><path d="M3 4l5 8 5-8"/></svg></div>
+      <span class="titlebar-text">LiteCut — 旅行vlog项目</span>
+    </div>
+    <div class="titlebar-btns">
+      <div class="titlebar-btn"><svg viewBox="0 0 10 10"><line x1="1" y1="5" x2="9" y2="5"/></svg></div>
+      <div class="titlebar-btn"><svg viewBox="0 0 10 10"><rect x="1" y="1" width="8" height="8" fill="none"/></svg></div>
+      <div class="titlebar-btn close"><svg viewBox="0 0 10 10"><line x1="1" y1="1" x2="9" y2="9"/><line x1="9" y1="1" x2="1" y2="9"/></svg></div>
+    </div>
+  </div>
+
+  <!-- 菜单栏 -->
+  <div class="menubar">
+    <span class="menu-item">文件(F)</span>
+    <span class="menu-item">编辑(E)</span>
+    <span class="menu-item">视图(V)</span>
+    <span class="menu-item">插件(P)</span>
+    <span class="menu-item">帮助(H)</span>
+  </div>
+
+  <!-- 导航栏 -->
+  <div class="navbar">
+    <div class="nav-left">
+      <span class="nav-brand">
+        <span class="icon icon-md"><svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21" fill="currentColor" stroke="none"/></svg></span>
+        LiteCut
+      </span>
+      <div class="nav-sep"></div>
+      <button class="btn btn-primary">
+        <span class="icon icon-sm"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+        新建项目
+      </button>
+      <button class="btn btn-ghost">
+        <span class="icon icon-sm"><svg viewBox="0 0 24 24"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg></span>
+        草稿箱
+      </button>
+      <button class="btn btn-ghost">
+        <span class="icon icon-sm"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+        插件市场
+      </button>
+    </div>
+    <div class="nav-right">
+      <div class="nav-icon-btn" title="撤销 Ctrl+Z"><span class="icon icon-sm"><svg viewBox="0 0 24 24"><polyline points="1,4 1,10 7,10"/><path d="M3.51 15a9 9 0 105.64-8.36L1 10"/></svg></span></div>
+      <div class="nav-icon-btn" title="重做 Ctrl+Y"><span class="icon icon-sm"><svg viewBox="0 0 24 24"><polyline points="23,4 23,10 17,10"/><path d="M20.49 15a9 9 0 11-5.64-8.36L23 10"/></svg></span></div>
+      <div class="nav-icon-btn" title="保存 Ctrl+S"><span class="icon icon-sm"><svg viewBox="0 0 24 24"><path d="M19 21H5a2 2 0 01-2-2V5a2 2 0 012-2h11l5 5v11a2 2 0 01-2 2z"/><polyline points="17,21 17,13 7,13 7,21"/><polyline points="7,3 7,8 15,8"/></svg></span></div>
+      <div class="nav-sep"></div>
+      <button class="btn btn-warm">
+        <span class="icon icon-sm"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+        导出
+      </button>
+    </div>
+  </div>
+
+  <!-- 主内容 -->
+  <div class="main">
+    <!-- 左侧素材库 -->
+    <div class="panel-left">
+      <div class="panel-head">
+        <span class="panel-title">
+          <span class="icon icon-sm"><svg viewBox="0 0 24 24"><path d="M3 7v10a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-6l-2-2H5a2 2 0 00-2 2z"/></svg></span>
+          媒体库
+        </span>
+        <span class="panel-action" title="导入">
+          <span class="icon icon-sm"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span>
+        </span>
+      </div>
+      <div class="panel-tabs">
+        <span class="ptab active">全部</span>
+        <span class="ptab">视频</span>
+        <span class="ptab">音频</span>
+        <span class="ptab">AE</span>
+      </div>
+      <div class="media-list">
+        <div class="media-item">
+          <div class="media-thumb"><div class="media-thumb-inner mt-a">
+            <span class="icon icon-sm" style="color:#818cf8"><svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21" fill="currentColor" stroke="none"/></svg></span>
+          </div><span class="dur">3:24</span></div>
+          <div class="media-info">
+            <div class="media-name">旅行vlog_final.mp4</div>
+            <div class="media-meta">1080p · 42MB <span class="media-type-badge badge-video">VIDEO</span></div>
+          </div>
+        </div>
+        <div class="media-item">
+          <div class="media-thumb"><div class="media-thumb-inner mt-b">
+            <span class="icon icon-sm" style="color:#fca5a5"><svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21" fill="currentColor" stroke="none"/></svg></span>
+          </div><span class="dur">1:56</span></div>
+          <div class="media-info">
+            <div class="media-name">产品演示_v2.mp4</div>
+            <div class="media-meta">4K · 128MB <span class="media-type-badge badge-video">VIDEO</span></div>
+          </div>
+        </div>
+        <div class="media-item">
+          <div class="media-thumb"><div class="media-thumb-inner mt-c">
+            <span class="icon icon-sm" style="color:#6ee7b7"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+          </div><span class="dur">4:12</span></div>
+          <div class="media-info">
+            <div class="media-name">背景音乐_chill.mp3</div>
+            <div class="media-meta">44.1kHz · 8MB <span class="media-type-badge badge-audio">AUDIO</span></div>
+          </div>
+        </div>
+        <div class="media-item">
+          <div class="media-thumb"><div class="media-thumb-inner mt-d">
+            <span class="icon icon-sm" style="color:#fcd34d"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+          </div><span class="dur">2:30</span></div>
+          <div class="media-info">
+            <div class="media-name">画外音_旁白.wav</div>
+            <div class="media-meta">48kHz · 24MB <span class="media-type-badge badge-audio">AUDIO</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="drop-zone">
+        <div class="drop-icon">
+          <span class="icon icon-lg"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg></span>
+        </div>
+        拖拽素材到此处导入
+      </div>
+    </div>
+
+    <!-- 中间预览区 -->
+    <div class="panel-center">
+      <div class="preview-screen">
+        <div class="preview-video">
+          <div class="preview-info">
+            <span class="preview-badge pb-res">1920×1080</span>
+            <span class="preview-badge pb-fps">30fps</span>
+          </div>
+          <div class="preview-play">
+            <svg viewBox="0 0 20 24"><polygon points="0,0 20,12 0,24"/></svg>
+          </div>
+        </div>
+      </div>
+      <div class="preview-controls">
+        <div class="ctrl-btn"><span class="icon icon-sm"><svg viewBox="0 0 24 24"><polygon points="19,20 9,12 19,4" fill="currentColor" stroke="none"/><line x1="5" y1="4" x2="5" y2="20" stroke-width="2"/></svg></span></div>
+        <div class="ctrl-btn active"><span class="icon icon-sm"><svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21" fill="currentColor" stroke="none"/></svg></span></div>
+        <div class="ctrl-btn"><span class="icon icon-sm"><svg viewBox="0 0 24 24"><polygon points="5,4 15,12 5,20" fill="currentColor" stroke="none"/><line x1="19" y1="4" x2="19" y2="20" stroke-width="2"/></svg></span></div>
+        <div class="ctrl-time">01:12</div>
+        <div class="ctrl-progress"><div class="ctrl-progress-fill"></div></div>
+        <div class="ctrl-time">03:24</div>
+        <div class="ctrl-btn" title="倍速" style="font-size:10px;font-weight:600;width:auto;padding:0 6px;">1.0×</div>
+        <div class="ctrl-btn"><span class="icon icon-sm"><svg viewBox="0 0 24 24"><path d="M15 3h6v6"/><path d="M9 21H3v-6"/><path d="M21 3l-7 7"/><path d="M3 21l7-7"/></svg></span></div>
+        <div class="ctrl-btn"><span class="icon icon-sm"><svg viewBox="0 0 24 24"><polygon points="11,5 6,9 2,9 2,15 6,15 11,19"/><path d="M19.07 4.93a10 10 0 010 14.14M15.54 8.46a5 5 0 010 7.07"/></svg></span></div>
+      </div>
+    </div>
+
+    <!-- 右侧：插件式功能面板 -->
+    <div class="panel-right">
+      <div class="rtabs">
+        <div class="rtab active">
+          <span class="icon icon-sm"><svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg></span>
+          插件
+        </div>
+        <div class="rtab">
+          <span class="icon icon-sm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 00.33 1.82l.06.06a2 2 0 01-2.83 2.83l-.06-.06a1.65 1.65 0 00-1.82-.33 1.65 1.65 0 00-1 1.51V21a2 2 0 01-4 0v-.09A1.65 1.65 0 009 19.4a1.65 1.65 0 00-1.82.33l-.06.06a2 2 0 01-2.83-2.83l.06-.06A1.65 1.65 0 004.68 15a1.65 1.65 0 00-1.51-1H3a2 2 0 010-4h.09A1.65 1.65 0 004.6 9a1.65 1.65 0 00-.33-1.82l-.06-.06a2 2 0 012.83-2.83l.06.06A1.65 1.65 0 009 4.68a1.65 1.65 0 001-1.51V3a2 2 0 014 0v.09a1.65 1.65 0 001 1.51 1.65 1.65 0 001.82-.33l.06-.06a2 2 0 012.83 2.83l-.06.06A1.65 1.65 0 0019.4 9c.2.65.77 1.09 1.51 1H21a2 2 0 010 4h-.09c-.74.03-1.31.47-1.51 1.09z"/></svg></span>
+          属性
+        </div>
+        <div class="rtab">
+          <span class="icon icon-sm"><svg viewBox="0 0 24 24"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></span>
+          混音
+        </div>
+      </div>
+      <div class="rpanel">
+        <!-- 已激活插件 -->
+        <div class="plugin-section">
+          <div class="plugin-section-title">
+            <span class="icon icon-sm" style="color:var(--accent-green)"><svg viewBox="0 0 24 24"><polyline points="20,6 9,17 4,12"/></svg></span>
+            已激活插件
+          </div>
+
+          <div class="plugin-card installed">
+            <span class="plugin-badge-ae">AE</span>
+            <div class="plugin-top">
+              <div class="plugin-icon pi-ae">
+                <span class="icon icon-sm"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></span>
+              </div>
+              <div>
+                <div class="plugin-name">AE 特效桥接</div>
+                <div class="plugin-vendor">Adobe After Effects</div>
+              </div>
+            </div>
+            <div class="plugin-desc">导入 .aep 工程文件和 AE 预设，应用动态图形、粒子效果和文字动画</div>
+            <div class="plugin-footer">
+              <span class="plugin-tag">特效 · 动画</span>
+              <span class="plugin-status ps-active">● 已激活</span>
+            </div>
+          </div>
+
+          <div class="plugin-card installed">
+            <div class="plugin-top">
+              <div class="plugin-icon pi-stab">
+                <span class="icon icon-sm"><svg viewBox="0 0 24 24"><path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"/><path d="M12 6v6l4 2"/></svg></span>
+              </div>
+              <div>
+                <div class="plugin-name">AI 智能防抖</div>
+                <div class="plugin-vendor">LiteCut AI</div>
+              </div>
+            </div>
+            <div class="plugin-desc">深度学习驱动的画面稳定，消除手持抖动</div>
+            <div class="plugin-footer">
+              <span class="plugin-tag">AI · 稳定</span>
+              <span class="plugin-status ps-active">● 已激活</span>
+            </div>
+          </div>
+
+          <div class="plugin-card installed">
+            <div class="plugin-top">
+              <div class="plugin-icon pi-audio">
+                <span class="icon icon-sm"><svg viewBox="0 0 24 24"><path d="M2 10v4"/><path d="M6 6v12"/><path d="M10 8v8"/><path d="M14 4v16"/><path d="M18 8v8"/><path d="M22 10v4"/></svg></span>
+              </div>
+              <div>
+                <div class="plugin-name">多轨混音器</div>
+                <div class="plugin-vendor">LiteCut Core</div>
+              </div>
+            </div>
+            <div class="plugin-desc">多音轨混合、音量包络、淡入淡出、EQ 均衡</div>
+            <div class="plugin-footer">
+              <span class="plugin-tag">音频 · 混音</span>
+              <span class="plugin-status ps-active">● 已激活</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- 推荐安装 -->
+        <div class="plugin-section">
+          <div class="plugin-section-title">
+            <span class="icon icon-sm" style="color:var(--accent)"><svg viewBox="0 0 24 24"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7,10 12,15 17,10"/><line x1="12" y1="15" x2="12" y2="3"/></svg></span>
+            推荐插件
+          </div>
+
+          <div class="plugin-card">
+            <div class="plugin-top">
+              <div class="plugin-icon pi-sub">
+                <span class="icon icon-sm"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></span>
+              </div>
+              <div>
+                <div class="plugin-name">AI 字幕生成</div>
+                <div class="plugin-vendor">LiteCut AI</div>
+              </div>
+            </div>
+            <div class="plugin-desc">语音识别自动生成字幕，支持 30+ 语言</div>
+            <div class="plugin-footer">
+              <span class="plugin-tag">AI · 字幕</span>
+              <span class="plugin-status ps-install">+ 安装</span>
+            </div>
+          </div>
+
+          <div class="plugin-card">
+            <div class="plugin-top">
+              <div class="plugin-icon pi-lut">
+                <span class="icon icon-sm"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></span>
+              </div>
+              <div>
+                <div class="plugin-name">电影级 LUT 调色</div>
+                <div class="plugin-vendor">Color Lab</div>
+              </div>
+            </div>
+            <div class="plugin-desc">200+ 专业 LUT 预设，一键电影质感</div>
+            <div class="plugin-footer">
+              <span class="plugin-tag">调色 · 滤镜</span>
+              <span class="plugin-status ps-install">+ 安装</span>
+            </div>
+          </div>
+
+          <div class="plugin-card">
+            <div class="plugin-top">
+              <div class="plugin-icon pi-trans">
+                <span class="icon icon-sm"><svg viewBox="0 0 24 24"><rect x="2" y="2" width="20" height="20" rx="2"/><line x1="12" y1="2" x2="12" y2="22"/></svg></span>
+              </div>
+              <div>
+                <div class="plugin-name">高级转场包</div>
+                <div class="plugin-vendor">Motion FX</div>
+              </div>
+            </div>
+            <div class="plugin-desc">80+ 流畅转场动画，毛玻璃、果冻、闪白</div>
+            <div class="plugin-footer">
+              <span class="plugin-tag">转场 · 动画</span>
+              <span class="plugin-status ps-install">+ 安装</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 多轨道时间轴 -->
+  <div class="timeline">
+    <div class="tl-toolbar">
+      <button class="tl-btn"><span class="icon icon-sm"><svg viewBox="0 0 24 24"><line x1="18" y1="6" x2="6" y2="18"/><line x1="8" y1="6" x2="18" y2="6"/><line x1="6" y1="8" x2="6" y2="18"/></svg></span> 分割</button>
+      <button class="tl-btn"><span class="icon icon-sm"><svg viewBox="0 0 24 24"><polyline points="3,6 5,6 21,6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></svg></span> 删除</button>
+      <div class="tl-sep"></div>
+      <button class="tl-btn"><span class="icon icon-sm"><svg viewBox="0 0 24 24"><polyline points="1,4 1,10 7,10"/><path d="M3.51 15a9 9 0 105.64-8.36L1 10"/></svg></span> 撤销</button>
+      <button class="tl-btn"><span class="icon icon-sm"><svg viewBox="0 0 24 24"><polyline points="23,4 23,10 17,10"/><path d="M20.49 15a9 9 0 11-5.64-8.36L23 10"/></svg></span> 重做</button>
+      <div class="tl-sep"></div>
+      <button class="tl-btn active"><span class="icon icon-sm"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/></svg></span> 吸附</button>
+      <button class="tl-btn"><span class="icon icon-sm"><svg viewBox="0 0 24 24"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></span> 添加轨道</button>
+      <div class="tl-spacer"></div>
+      <div class="tl-zoom">
+        <button class="tl-btn" style="padding:0 4px;">
+          <span class="icon icon-sm"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="8" y1="11" x2="14" y2="11"/></svg></span>
+        </button>
+        <div class="tl-zoom-bar"><div class="tl-zoom-fill"></div></div>
+        <button class="tl-btn" style="padding:0 4px;">
+          <span class="icon icon-sm"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/><line x1="11" y1="8" x2="11" y2="14"/><line x1="8" y1="11" x2="14" y2="11"/></svg></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="tl-body">
+      <div class="tl-labels">
+        <div class="tl-label" style="height:22px; font-size:8px; color:var(--text-disabled);"></div>
+        <div class="tl-label"><div class="tl-label-icon video">V</div> 视频<span class="mute" title="静音">M</span></div>
+        <div class="tl-label"><div class="tl-label-icon audio1">A1</div> 音频 1<span class="mute" title="静音">M</span></div>
+        <div class="tl-label"><div class="tl-label-icon audio2">A2</div> 音频 2<span class="mute" title="静音">M</span></div>
+        <div class="tl-label"><div class="tl-label-icon fx">FX</div> 特效<span class="mute" title="静音">M</span></div>
+      </div>
+      <div class="tl-tracks">
+        <!-- 时间标尺 -->
+        <div class="tl-ruler-row">
+          <span class="tl-ruler-mark major">00:00</span>
+          <span class="tl-ruler-mark">00:15</span>
+          <span class="tl-ruler-mark major">00:30</span>
+          <span class="tl-ruler-mark">00:45</span>
+          <span class="tl-ruler-mark major">01:00</span>
+          <span class="tl-ruler-mark">01:15</span>
+          <span class="tl-ruler-mark major">01:30</span>
+          <span class="tl-ruler-mark">01:45</span>
+          <span class="tl-ruler-mark major">02:00</span>
+          <span class="tl-ruler-mark">02:15</span>
+          <span class="tl-ruler-mark major">02:30</span>
+          <span class="tl-ruler-mark">02:45</span>
+          <span class="tl-ruler-mark major">03:00</span>
+          <span class="tl-ruler-mark">03:24</span>
+        </div>
+        <!-- 视频轨道 -->
+        <div class="tl-track-row">
+          <div class="tl-clip vc-1"><span class="tl-clip-name">旅行vlog_A</span></div>
+          <div class="tl-clip vc-2 selected"><span class="tl-clip-name">产品演示</span></div>
+          <div class="tl-clip vc-3"><span class="tl-clip-name">旅行vlog_B</span></div>
+          <div class="tl-clip vc-4"><span class="tl-clip-name">结尾</span></div>
+        </div>
+        <!-- 音频轨道 1 -->
+        <div class="tl-track-row">
+          <div class="tl-clip ac-1 audio-clip"><span class="tl-clip-name">背景音乐_chill.mp3</span></div>
+          <div class="tl-clip ac-2 audio-clip"><span class="tl-clip-name">背景音乐_续</span></div>
+        </div>
+        <!-- 音频轨道 2 -->
+        <div class="tl-track-row">
+          <div class="tl-clip ac-3 audio-clip"><span class="tl-clip-name">画外音_旁白</span></div>
+          <div class="tl-clip ac-4 audio-clip"><span class="tl-clip-name">音效_过渡</span></div>
+        </div>
+        <!-- FX 轨道 -->
+        <div class="tl-track-row">
+          <div class="tl-clip fx-1"><span class="tl-clip-name">AE 粒子效果</span></div>
+          <div class="tl-clip fx-2"><span class="tl-clip-name">AE 文字动画</span></div>
+        </div>
+        <!-- 播放头 -->
+        <div class="tl-playhead-line"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ======== 功能标注 ======== -->
+<div class="annotations">
+  <div class="anno-title">界面分区 & 架构标注</div>
+  <div class="anno-grid">
+    <div class="anno-card">
+      <div class="anno-card-head">
+        <span class="anno-num n-purple">1</span>
+        <span class="anno-card-title">插件式架构</span>
+      </div>
+      <p>所有功能以「插件积木」形式组织，用户按需安装/激活：</p>
+      <ul>
+        <li class="d-purple">核心插件内置：剪切/合并/调速/多轨混音</li>
+        <li class="d-purple">AE 桥接插件：导入 .aep 工程、AE 预设、动态图形</li>
+        <li class="d-purple">AI 插件：防抖/字幕/画面增强，各自独立安装</li>
+        <li class="d-purple">第三方插件：LUT 调色、转场包、音频特效等</li>
+        <li class="d-purple">菜单栏新增「插件(P)」入口，管理所有插件</li>
+      </ul>
+    </div>
+    <div class="anno-card">
+      <div class="anno-card-head">
+        <span class="anno-num n-cyan">2</span>
+        <span class="anno-card-title">多轨道时间轴</span>
+      </div>
+      <p>支持视频 + 多音频 + 特效轨道独立编辑与混合：</p>
+      <ul>
+        <li class="d-cyan">视频轨道(V)：片段剪切/排序/裁剪</li>
+        <li class="d-cyan">音频轨道 1(A1)：背景音乐层，独立音量控制</li>
+        <li class="d-cyan">音频轨道 2(A2)：画外音/音效层，可自由叠加</li>
+        <li class="d-cyan">特效轨道(FX)：AE 特效/转场效果的时间范围</li>
+        <li class="d-cyan">每个轨道支持独立静音(M)、「添加轨道」动态扩展</li>
+      </ul>
+    </div>
+    <div class="anno-card">
+      <div class="anno-card-head">
+        <span class="anno-num n-warm">3</span>
+        <span class="anno-card-title">AE 特效集成</span>
+      </div>
+      <p>通过「AE 特效桥接」插件实现 After Effects 工作流：</p>
+      <ul>
+        <li class="d-warm">导入 .aep 工程文件，解析合成和图层</li>
+        <li class="d-warm">应用 AE 预设（粒子、文字动画、光效）</li>
+        <li class="d-warm">FX 轨道上可视化 AE 效果时间区间</li>
+        <li class="d-warm">素材库 AE 标签页浏览所有 AE 资源</li>
+        <li class="d-warm">双击 FX 片段打开属性面板调整参数</li>
+      </ul>
+    </div>
+    <div class="anno-card">
+      <div class="anno-card-head">
+        <span class="anno-num n-green">4</span>
+        <span class="anno-card-title">多音轨混音</span>
+      </div>
+      <p>右侧面板「混音」标签页提供专业音频控制：</p>
+      <ul>
+        <li class="d-green">每轨道独立音量推子 + VU 表</li>
+        <li class="d-green">音量包络线：在时间轴上画关键帧</li>
+        <li class="d-green">淡入/淡出曲线（线性/贝塞尔）</li>
+        <li class="d-green">EQ 均衡器插件、降噪插件可叠加</li>
+        <li class="d-green">音频波形实时预览在轨道片段上</li>
+      </ul>
+    </div>
+    <div class="anno-card">
+      <div class="anno-card-head">
+        <span class="anno-num n-pink">5</span>
+        <span class="anno-card-title">暗色专业 UI</span>
+      </div>
+      <p>深色主题设计规范，适配长时间专业剪辑：</p>
+      <ul>
+        <li class="d-pink">基底色 #08090d → 面板 #0e1017 → 提升 #141620</li>
+        <li class="d-pink">主强调色 Indigo #6366f1，次强调 Orange #f97316</li>
+        <li class="d-pink">SVG 矢量图标系统，线条风格统一 1.8px</li>
+        <li class="d-pink">字体：Inter + Noto Sans SC + JetBrains Mono</li>
+        <li class="d-pink">微光效果（glow shadow）提升层级感知</li>
+      </ul>
+    </div>
+    <div class="anno-card">
+      <div class="anno-card-head">
+        <span class="anno-num n-yellow">6</span>
+        <span class="anno-card-title">插件市场</span>
+      </div>
+      <p>导航栏「插件市场」入口，浏览和管理所有可用插件：</p>
+      <ul>
+        <li class="d-warm">分类浏览：特效/调色/转场/AI/音频/字幕</li>
+        <li class="d-warm">一键安装/卸载，无需重启应用</li>
+        <li class="d-warm">已安装插件显示绿色「已激活」状态</li>
+        <li class="d-warm">推荐插件列表，按热度/评分排序</li>
+        <li class="d-warm">支持导入第三方 .lcplugin 插件包</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+</body>
+</html>

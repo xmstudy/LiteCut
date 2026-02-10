@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LiteCut — UI/UX 原型总览</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  :root {
+    --bg-base:#08090d;--bg-surface:#0e1017;--bg-elevated:#141620;--bg-overlay:#1a1d2a;--bg-hover:#1f2233;
+    --border-subtle:rgba(255,255,255,.06);--border-default:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.12);
+    --text-primary:#eef0f6;--text-secondary:#8b8fa7;--text-tertiary:#5a5e73;
+    --accent:#6366f1;--accent-light:#818cf8;--accent-glow:rgba(99,102,241,.12);
+    --accent-2:#f97316;--accent-3:#22d3ee;--green:#10b981;--purple:#a855f7;--pink:#ec4899;
+    --font-sans:'Inter','Noto Sans SC',sans-serif;--font-mono:'JetBrains Mono',monospace;
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:var(--font-sans);background:var(--bg-base);color:var(--text-primary);
+    min-height:100vh;display:flex;flex-direction:column;align-items:center;padding:60px 20px;
+    position:relative;overflow-x:hidden;}
+
+  /* 背景网格 */
+  body::before{content:'';position:fixed;inset:0;
+    background-image:
+      linear-gradient(rgba(255,255,255,.015) 1px,transparent 1px),
+      linear-gradient(90deg,rgba(255,255,255,.015) 1px,transparent 1px);
+    background-size:60px 60px;pointer-events:none;z-index:0;}
+  /* 背景光晕 */
+  body::after{content:'';position:fixed;top:-200px;left:50%;transform:translateX(-50%);
+    width:800px;height:600px;
+    background:radial-gradient(ellipse,rgba(99,102,241,.06) 0%,transparent 70%);
+    pointer-events:none;z-index:0;}
+
+  .hero{text-align:center;margin-bottom:64px;position:relative;z-index:1;}
+  .hero-logo-wrap{display:flex;align-items:center;justify-content:center;gap:14px;margin-bottom:16px;}
+  .hero-logo-icon{width:48px;height:48px;border-radius:14px;
+    background:linear-gradient(135deg,#6366f1,#a855f7);
+    display:flex;align-items:center;justify-content:center;
+    box-shadow:0 0 40px rgba(99,102,241,.2);}
+  .hero-logo-icon svg{width:24px;height:24px;stroke:#fff;fill:none;stroke-width:2.5;stroke-linecap:round;stroke-linejoin:round;}
+  .hero-logo-text{font-size:52px;font-weight:900;letter-spacing:-2px;
+    background:linear-gradient(135deg,#eef0f6 30%,#818cf8 70%,#a855f7);
+    -webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .hero-sub{font-size:18px;color:var(--text-secondary);font-weight:300;margin-bottom:16px;}
+  .hero-tags{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;}
+  .hero-tag{padding:5px 14px;border-radius:20px;font-size:11px;font-weight:600;
+    border:1px solid var(--border-default);color:var(--text-tertiary);
+    background:var(--bg-elevated);transition:all .2s;}
+  .hero-tag:hover{border-color:var(--accent);color:var(--accent);background:var(--accent-glow);}
+  .hero-tag.hl{border-color:rgba(99,102,241,.3);color:var(--accent-light);background:var(--accent-glow);}
+
+  .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(340px,1fr));
+    gap:20px;max-width:1100px;width:100%;position:relative;z-index:1;}
+
+  .card{background:var(--bg-elevated);border:1px solid var(--border-subtle);
+    border-radius:16px;overflow:hidden;transition:all .3s cubic-bezier(.4,0,.2,1);
+    cursor:pointer;text-decoration:none;color:inherit;display:block;position:relative;}
+  .card:hover{border-color:rgba(255,255,255,.1);transform:translateY(-6px);
+    box-shadow:0 16px 48px rgba(0,0,0,.4),0 0 24px rgba(99,102,241,.06);}
+
+  .card-banner{height:160px;display:flex;align-items:center;justify-content:center;
+    position:relative;overflow:hidden;}
+  .card-banner::before{content:'';position:absolute;inset:0;opacity:.12;}
+  .card-banner.b1::before{background:linear-gradient(135deg,var(--accent),var(--purple));}
+  .card-banner.b2::before{background:linear-gradient(135deg,var(--accent-2),var(--pink));}
+  .card-banner.b3::before{background:linear-gradient(135deg,var(--accent-3),var(--green));}
+  .card-banner-icon{z-index:1;transition:transform .3s;}
+  .card-banner-icon svg{width:52px;height:52px;stroke:var(--text-secondary);fill:none;
+    stroke-width:1.2;stroke-linecap:round;stroke-linejoin:round;
+    filter:drop-shadow(0 4px 20px rgba(0,0,0,.3));}
+  .card:hover .card-banner-icon{transform:scale(1.12);}
+
+  .card-body{padding:22px 24px 26px;}
+  .card-num{display:inline-flex;align-items:center;justify-content:center;
+    width:24px;height:24px;border-radius:6px;font-size:11px;font-weight:800;color:#fff;margin-bottom:12px;}
+  .cn-1{background:linear-gradient(135deg,var(--accent),var(--purple));}
+  .cn-2{background:linear-gradient(135deg,var(--accent-2),var(--pink));}
+  .cn-3{background:linear-gradient(135deg,var(--accent-3),var(--green));}
+  .card-title{font-size:19px;font-weight:800;margin-bottom:8px;letter-spacing:-.3px;}
+  .card-desc{font-size:13px;color:var(--text-secondary);line-height:1.7;margin-bottom:16px;}
+  .card-tags{display:flex;flex-wrap:wrap;gap:5px;}
+  .card-tag{padding:3px 9px;border-radius:10px;font-size:10px;font-weight:500;
+    background:rgba(255,255,255,.04);color:var(--text-tertiary);
+    border:1px solid var(--border-subtle);}
+  .card-arrow{position:absolute;bottom:24px;right:24px;width:32px;height:32px;
+    border-radius:8px;background:rgba(255,255,255,.04);
+    display:flex;align-items:center;justify-content:center;
+    transition:all .25s;}
+  .card-arrow svg{width:14px;height:14px;stroke:var(--text-tertiary);fill:none;
+    stroke-width:2;stroke-linecap:round;stroke-linejoin:round;}
+  .card:hover .card-arrow{background:var(--accent);transform:translateX(4px);}
+  .card:hover .card-arrow svg{stroke:#fff;}
+
+  .footer{margin-top:64px;text-align:center;color:var(--text-tertiary);
+    font-size:12px;line-height:2;position:relative;z-index:1;}
+  .footer a{color:var(--accent-light);text-decoration:none;}
+  .footer a:hover{text-decoration:underline;}
+  .tech-row{display:flex;gap:10px;justify-content:center;margin-top:12px;flex-wrap:wrap;}
+  .tech-pill{padding:4px 12px;border-radius:8px;font-size:10px;font-weight:500;
+    background:var(--bg-elevated);border:1px solid var(--border-subtle);color:var(--text-tertiary);}
+</style>
+</head>
+<body>
+
+<div class="hero">
+  <div class="hero-logo-wrap">
+    <div class="hero-logo-icon">
+      <svg viewBox="0 0 24 24"><polygon points="5,3 19,12 5,21"/></svg>
+    </div>
+    <span class="hero-logo-text">LiteCut</span>
+  </div>
+  <div class="hero-sub">插件式轻量级 AI 视频编辑工具 · UI/UX 原型文档</div>
+  <div class="hero-tags">
+    <span class="hero-tag hl">🧩 插件式架构</span>
+    <span class="hero-tag">🎬 多轨道时间轴</span>
+    <span class="hero-tag">🎵 多音轨混音</span>
+    <span class="hero-tag">✨ AI 增强</span>
+    <span class="hero-tag">🔮 AE 特效导入</span>
+    <span class="hero-tag">🖥 Windows 桌面</span>
+  </div>
+</div>
+
+<div class="cards">
+
+  <a class="card" href="main-interface.html">
+    <div class="card-banner b1">
+      <div class="card-banner-icon">
+        <svg viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="14" rx="2"/><line x1="8" y1="21" x2="16" y2="21"/><line x1="12" y1="17" x2="12" y2="21"/></svg>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-num cn-1">1</div>
+      <div class="card-title">主界面原型图</div>
+      <div class="card-desc">完整暗色主题界面布局：顶部导航栏、左侧素材库、中间预览区、右侧插件面板、底部多轨道时间轴。所有图标均为 SVG 矢量系统。</div>
+      <div class="card-tags">
+        <span class="card-tag">暗色主题</span>
+        <span class="card-tag">多轨时间轴</span>
+        <span class="card-tag">插件面板</span>
+        <span class="card-tag">SVG 图标</span>
+        <span class="card-tag">AE 集成</span>
+      </div>
+    </div>
+    <div class="card-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12,5 19,12 12,19"/></svg></div>
+  </a>
+
+  <a class="card" href="interaction-flow.html">
+    <div class="card-banner b2">
+      <div class="card-banner-icon">
+        <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/><line x1="7" y1="12" x2="10" y2="12"/><line x1="14" y1="12" x2="17" y2="12"/></svg>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-num cn-2">2</div>
+      <div class="card-title">核心流程交互图</div>
+      <div class="card-desc">7 步插件式工作流：新建项目 → 导入素材(含 AE) → 安装插件 → 多轨编辑 → 插件增强 → 混音调整 → 导出视频。含完整快捷键映射。</div>
+      <div class="card-tags">
+        <span class="card-tag">7 步流程</span>
+        <span class="card-tag">插件工作流</span>
+        <span class="card-tag">AE 导入</span>
+        <span class="card-tag">混音流程</span>
+        <span class="card-tag">快捷键</span>
+      </div>
+    </div>
+    <div class="card-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12,5 19,12 12,19"/></svg></div>
+  </a>
+
+  <a class="card" href="component-details.html">
+    <div class="card-banner b3">
+      <div class="card-banner-icon">
+        <svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="card-num cn-3">3</div>
+      <div class="card-title">关键组件细节</div>
+      <div class="card-desc">5 大核心组件：多轨时间轴交互、混音器面板(VU表/推子/Solo)、插件市场商店、AE 特效导入浏览器、导出弹窗与右键菜单。</div>
+      <div class="card-tags">
+        <span class="card-tag">混音器</span>
+        <span class="card-tag">插件市场</span>
+        <span class="card-tag">AE 浏览器</span>
+        <span class="card-tag">导出弹窗</span>
+        <span class="card-tag">右键菜单</span>
+      </div>
+    </div>
+    <div class="card-arrow"><svg viewBox="0 0 24 24"><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12,5 19,12 12,19"/></svg></div>
+  </a>
+
+</div>
+
+<div class="footer">
+  <p>LiteCut UI/UX Prototype v2.0 · 插件式架构 · 暗色专业界面</p>
+  <p>设计语言：深色底 #08090d · Indigo #6366f1 + Orange #f97316 · SVG 图标系统 · Inter + JetBrains Mono</p>
+  <div class="tech-row">
+    <span class="tech-pill">Tauri 2</span>
+    <span class="tech-pill">React</span>
+    <span class="tech-pill">TypeScript</span>
+    <span class="tech-pill">FFmpeg</span>
+    <span class="tech-pill">TailwindCSS</span>
+    <span class="tech-pill">After Effects SDK</span>
+    <span class="tech-pill">WebAudio API</span>
+    <span class="tech-pill">Plugin System</span>
+  </div>
+</div>
+
+</body>
+</html>

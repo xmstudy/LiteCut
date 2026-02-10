@@ -1,0 +1,94 @@
+@import url("https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap");
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* shadcn/ui 暗色主题变量（与现有 LiteCut 暗色一致） */
+@layer base {
+  :root {
+    --background: 222 47% 3%;
+    --foreground: 230 20% 96%;
+    --card: 222 30% 5%;
+    --card-foreground: 230 20% 96%;
+    --popover: 222 30% 5%;
+    --popover-foreground: 230 20% 96%;
+    --primary: 239 84% 67%;
+    --primary-foreground: 0 0% 100%;
+    --secondary: 220 20% 9%;
+    --secondary-foreground: 230 15% 90%;
+    --muted: 220 18% 12%;
+    --muted-foreground: 230 10% 55%;
+    --accent: 239 84% 67%;
+    --accent-foreground: 0 0% 100%;
+    --destructive: 347 77% 62%;
+    --destructive-foreground: 0 0% 100%;
+    --border: 220 15% 18%;
+    --input: 220 15% 18%;
+    --ring: 239 84% 67%;
+    --radius: 0.5rem;
+    --radius-sm: 0.25rem;
+    --radius-md: 0.5rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 1rem;
+  }
+}
+
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html,
+  body,
+  #root {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: #08090d;
+    color: #eef0f6;
+    font-family: "Inter", "Noto Sans SC", system-ui, sans-serif;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  /* 无系统装饰时：与内容区统一深色，避免白边（拖拽由标题栏 data-tauri-drag-region 负责） */
+  body.tauri-drag-region {
+    background-color: #08090d;
+  }
+
+  /* 自定义滚动条（暗色） */
+  ::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+  }
+  ::-webkit-scrollbar-track {
+    background: transparent;
+  }
+  ::-webkit-scrollbar-thumb {
+    background: rgba(255, 255, 255, 0.08);
+    border-radius: 3px;
+  }
+  ::-webkit-scrollbar-thumb:hover {
+    background: rgba(255, 255, 255, 0.14);
+  }
+}
+
+@layer components {
+  /* 无系统装饰：标题栏拖拽用 .drag-region + data-tauri-drag-region，按钮用 .no-drag；窗口控制走 Tauri Window API */
+  .drag-region {
+    -webkit-app-region: drag;
+  }
+  .no-drag {
+    -webkit-app-region: no-drag;
+  }
+
+  /* 隐藏悬浮尺寸提示框（仅隐藏尺寸类 overlay，不影响控制台/日志）。
+   * 若已知注入该提示的 DOM 选择器，可在此添加，例如：
+   * [data-viewport-size], .size-hint-overlay { display: none !important; }
+   */
+}

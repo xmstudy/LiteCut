@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>LiteCut - 关键组件交互细节 v2</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Noto+Sans+SC:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+  :root {
+    --bg-base:#08090d;--bg-surface:#0e1017;--bg-elevated:#141620;--bg-overlay:#1a1d2a;--bg-hover:#1f2233;
+    --border-subtle:rgba(255,255,255,.06);--border-default:rgba(255,255,255,.08);--border-strong:rgba(255,255,255,.12);
+    --text-primary:#eef0f6;--text-secondary:#8b8fa7;--text-tertiary:#5a5e73;--text-disabled:#3d4055;
+    --accent:#6366f1;--accent-light:#818cf8;--accent-glow:rgba(99,102,241,.15);
+    --accent-2:#f97316;--accent-3:#22d3ee;--green:#10b981;--red:#f43f5e;--yellow:#fbbf24;
+    --pink:#ec4899;--purple:#a855f7;
+    --font-sans:'Inter','Noto Sans SC',sans-serif;--font-mono:'JetBrains Mono',monospace;
+    --radius:8px;--radius-lg:12px;--radius-xl:16px;--shadow:0 8px 32px rgba(0,0,0,.4);
+  }
+  *{margin:0;padding:0;box-sizing:border-box;}
+  body{font-family:var(--font-sans);background:var(--bg-base);color:var(--text-primary);padding:40px 20px;min-height:100vh;}
+  .icon svg{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;}
+  .page-header{text-align:center;margin-bottom:48px;}
+  .page-header h1{font-size:32px;font-weight:800;background:linear-gradient(135deg,#6366f1,#a855f7);-webkit-background-clip:text;-webkit-text-fill-color:transparent;}
+  .page-header p{color:var(--text-secondary);font-size:14px;margin-top:8px;}
+  .container{max-width:1100px;margin:0 auto;}
+  .section{margin-bottom:56px;}
+  .section-header{display:flex;align-items:center;gap:12px;margin-bottom:24px;}
+  .section-badge{padding:5px 14px;border-radius:20px;font-size:11px;font-weight:700;color:#fff;}
+  .sb-1{background:linear-gradient(135deg,#7c3aed,#a855f7);}
+  .sb-2{background:linear-gradient(135deg,#0891b2,#22d3ee);}
+  .sb-3{background:linear-gradient(135deg,#c2410c,#f97316);}
+  .sb-4{background:linear-gradient(135deg,#059669,#10b981);}
+  .section-title{font-size:22px;font-weight:700;}
+
+  /* ===== 通用布局 ===== */
+  .split{display:grid;gap:20px;}
+  .split-2{grid-template-columns:1fr 1fr;}
+  .split-sidebar{grid-template-columns:300px 1fr;}
+  .split-sidebar-r{grid-template-columns:1fr 300px;}
+  @media(max-width:900px){.split-2,.split-sidebar,.split-sidebar-r{grid-template-columns:1fr;}}
+  .card{background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);overflow:hidden;transition:all .2s;}
+  .card:hover{border-color:var(--border-default);box-shadow:0 0 20px rgba(99,102,241,.05);}
+  .card-head{padding:14px 18px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border-subtle);}
+  .card-head h4{font-size:14px;font-weight:700;}
+  .card-head .dot{width:10px;height:10px;border-radius:50%;flex-shrink:0;}
+  .card-body{padding:16px 18px;}
+  .card-body p{font-size:12px;color:var(--text-secondary);line-height:1.8;margin-bottom:6px;}
+  .card-body ul{list-style:none;padding:0;}
+  .card-body li{font-size:11px;color:var(--text-secondary);padding:2px 0 2px 14px;position:relative;}
+  .card-body li::before{content:'';position:absolute;left:2px;top:8px;width:5px;height:5px;border-radius:50%;background:var(--accent);}
+  .kbd{display:inline-block;padding:1px 5px;font-size:9px;font-family:var(--font-mono);background:var(--bg-overlay);border:1px solid var(--border-default);border-radius:3px;color:var(--text-secondary);}
+
+  /* ===== 1. 多轨道时间轴 ===== */
+  .tl-demo{background:var(--bg-surface);border-radius:var(--radius-lg);border:1px solid var(--border-subtle);overflow:hidden;}
+  .tl-toolbar{height:36px;display:flex;align-items:center;padding:0 12px;gap:4px;border-bottom:1px solid var(--border-subtle);}
+  .tl-btn{height:26px;padding:0 8px;display:flex;align-items:center;gap:4px;border-radius:4px;font-size:10px;font-weight:500;color:var(--text-tertiary);cursor:pointer;transition:all .15s;background:none;border:none;font-family:var(--font-sans);}
+  .tl-btn:hover{background:var(--bg-hover);color:var(--text-secondary);}
+  .tl-btn.active{color:var(--accent);background:var(--accent-glow);}
+  .tl-sep{width:1px;height:14px;background:var(--border-subtle);margin:0 3px;}
+  .tl-spacer{flex:1;}
+
+  .tl-body{display:flex;}
+  .tl-labels{width:100px;border-right:1px solid var(--border-subtle);flex-shrink:0;}
+  .tl-label{height:36px;padding:0 8px;display:flex;align-items:center;gap:5px;font-size:9px;font-weight:600;color:var(--text-tertiary);border-bottom:1px solid var(--border-subtle);text-transform:uppercase;letter-spacing:.3px;}
+  .tl-label-dot{width:6px;height:6px;border-radius:2px;flex-shrink:0;}
+  .tl-label .ctrl{margin-left:auto;display:flex;gap:3px;}
+  .tl-label .ctrl span{width:14px;height:14px;border-radius:3px;display:flex;align-items:center;justify-content:center;font-size:7px;cursor:pointer;color:var(--text-disabled);transition:all .15s;}
+  .tl-label .ctrl span:hover{color:var(--text-secondary);background:var(--bg-hover);}
+  .tl-tracks-area{flex:1;position:relative;overflow:hidden;}
+  .tl-ruler{height:20px;display:flex;align-items:flex-end;padding:0 6px;border-bottom:1px solid var(--border-subtle);}
+  .tl-ruler span{flex:1;font-size:7px;color:var(--text-disabled);font-family:var(--font-mono);padding-bottom:3px;position:relative;}
+  .tl-ruler span::after{content:'';position:absolute;bottom:0;left:0;width:1px;height:5px;background:rgba(255,255,255,.06);}
+  .tl-ruler span.m::after{height:8px;background:rgba(255,255,255,.1);}
+  .tl-row{height:36px;display:flex;align-items:center;padding:3px 6px;gap:2px;border-bottom:1px solid var(--border-subtle);}
+  .tc{height:30px;border-radius:4px;display:flex;align-items:center;position:relative;cursor:pointer;transition:all .15s;overflow:hidden;}
+  .tc:hover{transform:translateY(-1px);box-shadow:0 2px 8px rgba(0,0,0,.4);z-index:2;}
+  .tc.sel{outline:1.5px solid var(--accent-2);outline-offset:1px;box-shadow:0 0 12px rgba(249,115,22,.15);}
+  .tc-name{font-size:8px;color:rgba(255,255,255,.7);padding:0 6px;white-space:nowrap;z-index:1;font-weight:500;}
+  /* 视频 */
+  .tv1{width:28%;background:linear-gradient(90deg,#312e81,#3730a3);}
+  .tv2{width:18%;background:linear-gradient(90deg,#7f1d1d,#991b1b);}
+  .tv3{width:30%;background:linear-gradient(90deg,#065f46,#047857);}
+  .tv4{width:16%;background:linear-gradient(90deg,#78350f,#92400e);}
+  /* 音频 */
+  .ta1{width:46%;background:linear-gradient(90deg,#0c4a6e,#075985);}
+  .ta2{width:48%;background:linear-gradient(90deg,#164e63,#155e75);margin-left:auto;}
+  .ta3{width:55%;background:linear-gradient(90deg,#064e3b,#065f46);margin-left:22%;}
+  .ta4{width:28%;background:linear-gradient(90deg,#134e4a,#115e59);}
+  /* FX */
+  .tf1{width:18%;background:linear-gradient(90deg,#4a044e,#701a75);margin-left:8%;}
+  .tf2{width:25%;background:linear-gradient(90deg,#3b0764,#581c87);margin-left:30%;}
+  /* 波形 */
+  .tc.wave::before{content:'';position:absolute;inset:4px 5px;background:repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0px,rgba(255,255,255,.18) 1px,rgba(255,255,255,.04) 2px,rgba(255,255,255,.14) 3px,rgba(255,255,255,.06) 4px);border-radius:2px;opacity:.5;}
+  /* 悬浮工具 */
+  .tc-tools{position:absolute;top:-28px;left:50%;transform:translateX(-50%);display:flex;gap:3px;padding:3px;background:rgba(14,16,23,.95);border:1px solid var(--border-default);border-radius:6px;box-shadow:0 4px 16px rgba(0,0,0,.5);opacity:0;transition:opacity .2s;pointer-events:none;z-index:20;}
+  .tc.sel .tc-tools{opacity:1;pointer-events:auto;}
+  .tc-tool{width:22px;height:22px;display:flex;align-items:center;justify-content:center;border-radius:4px;cursor:pointer;color:var(--text-secondary);transition:all .15s;font-size:10px;}
+  .tc-tool:hover{background:rgba(255,255,255,.08);}
+  .tc-tool.danger:hover{background:rgba(244,63,94,.15);color:var(--red);}
+  /* 手柄 */
+  .tc-handle{position:absolute;top:0;width:6px;height:100%;cursor:col-resize;background:rgba(255,255,255,.2);opacity:0;transition:opacity .15s;z-index:3;display:flex;align-items:center;justify-content:center;}
+  .tc:hover .tc-handle,.tc.sel .tc-handle{opacity:1;}
+  .tc-handle.l{left:0;border-radius:4px 0 0 4px;}
+  .tc-handle.r{right:0;border-radius:0 4px 4px 0;}
+  .tc-handle::after{content:'⋮';font-size:8px;color:rgba(255,255,255,.5);}
+  /* 播放头 */
+  .tl-ph{position:absolute;top:0;bottom:0;left:35%;width:1.5px;background:var(--accent-2);z-index:15;pointer-events:none;}
+  .tl-ph::before{content:'';position:absolute;top:-2px;left:-5px;width:12px;height:7px;background:var(--accent-2);clip-path:polygon(0 0,100% 0,50% 100%);}
+
+  /* ===== 2. 混音器 ===== */
+  .mixer-panel{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);overflow:hidden;}
+  .mixer-head{padding:12px 16px;border-bottom:1px solid var(--border-subtle);font-size:12px;font-weight:700;display:flex;align-items:center;gap:8px;}
+  .mixer-body{padding:20px 16px;display:flex;gap:24px;align-items:flex-end;justify-content:center;}
+  .mixer-ch{display:flex;flex-direction:column;align-items:center;gap:8px;width:48px;}
+  .mixer-fader{width:8px;height:120px;background:var(--bg-overlay);border-radius:4px;position:relative;border:1px solid var(--border-subtle);}
+  .mixer-fill{position:absolute;bottom:0;width:100%;border-radius:4px;transition:height .3s;}
+  .mixer-knob{position:absolute;width:16px;height:8px;background:#fff;border-radius:3px;left:-4px;box-shadow:0 1px 4px rgba(0,0,0,.4);cursor:grab;}
+  .mixer-vu{width:4px;height:120px;background:var(--bg-overlay);border-radius:2px;position:relative;overflow:hidden;}
+  .mixer-vu-fill{position:absolute;bottom:0;width:100%;transition:height .3s;}
+  .mixer-label{font-size:9px;color:var(--text-tertiary);font-weight:600;text-transform:uppercase;}
+  .mixer-db{font-size:9px;color:var(--text-secondary);font-family:var(--font-mono);}
+  .mixer-mute{width:24px;height:18px;border-radius:4px;border:1px solid var(--border-default);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:var(--text-disabled);cursor:pointer;transition:all .15s;}
+  .mixer-mute:hover{border-color:var(--red);color:var(--red);}
+  .mixer-solo{width:24px;height:18px;border-radius:4px;border:1px solid var(--border-default);display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;color:var(--text-disabled);cursor:pointer;transition:all .15s;}
+  .mixer-solo:hover{border-color:var(--yellow);color:var(--yellow);}
+  .mixer-btns{display:flex;gap:4px;}
+
+  /* ===== 3. 插件市场 ===== */
+  .market-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:12px;}
+  .market-card{background:var(--bg-elevated);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);overflow:hidden;transition:all .25s;cursor:pointer;}
+  .market-card:hover{border-color:var(--accent);box-shadow:0 0 20px rgba(99,102,241,.08);transform:translateY(-3px);}
+  .market-banner{height:80px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+  .market-banner .glow{position:absolute;inset:0;opacity:.15;}
+  .market-banner .icon-big{font-size:32px;z-index:1;position:relative;}
+  .market-banner .icon-big svg{width:32px;height:32px;}
+  .mb-ae{background:linear-gradient(135deg,#0f0525,#1a0a3e);}
+  .mb-ae .glow{background:var(--purple);}
+  .mb-stab{background:linear-gradient(135deg,#051525,#0c2135);}
+  .mb-stab .glow{background:var(--accent-3);}
+  .mb-sub{background:linear-gradient(135deg,#021a0e,#0b2e1f);}
+  .mb-sub .glow{background:var(--green);}
+  .mb-lut{background:linear-gradient(135deg,#1a0520,#2d0a3e);}
+  .mb-lut .glow{background:var(--pink);}
+  .mb-trans{background:linear-gradient(135deg,#0a0a1e,#1a1a2e);}
+  .mb-trans .glow{background:#3b82f6;}
+  .mb-denoise{background:linear-gradient(135deg,#0a1520,#0a2540);}
+  .mb-denoise .glow{background:#67e8f9;}
+  .market-body{padding:12px 14px;}
+  .market-name{font-size:13px;font-weight:700;margin-bottom:2px;}
+  .market-vendor{font-size:10px;color:var(--text-tertiary);margin-bottom:6px;}
+  .market-desc{font-size:10.5px;color:var(--text-secondary);line-height:1.5;margin-bottom:10px;}
+  .market-foot{display:flex;align-items:center;justify-content:space-between;}
+  .market-tags{display:flex;gap:4px;}
+  .market-tag{font-size:8px;padding:2px 6px;border-radius:3px;background:rgba(255,255,255,.04);color:var(--text-tertiary);font-weight:500;}
+  .market-install{font-size:10px;padding:4px 10px;border-radius:5px;font-weight:700;cursor:pointer;border:none;font-family:var(--font-sans);transition:all .2s;}
+  .mi-install{background:var(--accent-glow);color:var(--accent-light);}
+  .mi-install:hover{background:var(--accent);color:#fff;}
+  .mi-active{background:rgba(16,185,129,.12);color:var(--green);}
+  .market-stars{font-size:9px;color:var(--yellow);letter-spacing:1px;}
+  .market-badge-ae{position:absolute;top:8px;right:8px;font-size:8px;padding:2px 6px;border-radius:3px;background:linear-gradient(135deg,#3b0a8e,#7c3aed);color:#e0d0ff;font-weight:700;letter-spacing:.3px;z-index:2;}
+
+  /* ===== 4. AE 导入 ===== */
+  .ae-import-demo{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);overflow:hidden;}
+  .ae-head{padding:14px 18px;display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--border-subtle);}
+  .ae-head-icon{width:28px;height:28px;border-radius:7px;background:linear-gradient(135deg,#1a0a3e,#3b0a8e);display:flex;align-items:center;justify-content:center;border:1px solid rgba(167,139,250,.2);}
+  .ae-head-icon svg{width:14px;height:14px;stroke:#a78bfa;fill:none;stroke-width:1.8;}
+  .ae-head h4{font-size:13px;font-weight:700;}
+  .ae-body{padding:16px 18px;}
+  .ae-comp{padding:10px 12px;border:1px solid var(--border-subtle);border-radius:var(--radius);margin-bottom:8px;transition:all .2s;cursor:pointer;}
+  .ae-comp:hover{border-color:rgba(167,139,250,.3);background:rgba(167,139,250,.04);}
+  .ae-comp-head{display:flex;align-items:center;gap:8px;margin-bottom:6px;}
+  .ae-comp-icon{width:20px;height:20px;border-radius:5px;background:linear-gradient(135deg,#312e81,#4338ca);display:flex;align-items:center;justify-content:center;font-size:9px;color:#a78bfa;flex-shrink:0;font-weight:700;}
+  .ae-comp-name{font-size:12px;font-weight:600;}
+  .ae-comp-meta{font-size:9px;color:var(--text-tertiary);font-family:var(--font-mono);}
+  .ae-comp-layers{padding:6px 8px;background:var(--bg-overlay);border-radius:5px;margin-top:6px;}
+  .ae-layer{display:flex;align-items:center;gap:6px;padding:3px 0;font-size:10px;color:var(--text-secondary);}
+  .ae-layer-dot{width:5px;height:5px;border-radius:50%;flex-shrink:0;}
+
+  /* 导出弹窗 */
+  .export-dialog{background:var(--bg-surface);border:1px solid var(--border-subtle);border-radius:var(--radius-lg);overflow:hidden;max-width:400px;}
+  .export-head{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border-subtle);}
+  .export-head h4{font-size:15px;font-weight:700;display:flex;align-items:center;gap:8px;}
+  .export-close{width:26px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--text-tertiary);font-size:12px;transition:all .15s;}
+  .export-close:hover{background:var(--bg-hover);color:var(--text-secondary);}
+  .export-body{padding:18px;}
+  .export-preview{width:100%;aspect-ratio:16/9;background:linear-gradient(135deg,#0c0d14,#111827);border-radius:var(--radius);margin-bottom:16px;display:flex;align-items:center;justify-content:center;position:relative;overflow:hidden;}
+  .export-preview::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 35% 35%,rgba(99,102,241,.06),transparent 60%);}
+  .export-preview span{font-size:11px;color:var(--text-disabled);z-index:1;}
+  .export-stats{display:flex;gap:12px;margin-bottom:16px;}
+  .export-stat{flex:1;text-align:center;padding:8px;background:var(--bg-elevated);border-radius:var(--radius);border:1px solid var(--border-subtle);}
+  .export-stat-val{font-size:15px;font-weight:800;color:var(--text-primary);}
+  .export-stat-label{font-size:9px;color:var(--text-tertiary);margin-top:2px;}
+  .export-field{margin-bottom:12px;}
+  .export-field-label{font-size:10px;font-weight:600;color:var(--text-tertiary);margin-bottom:5px;text-transform:uppercase;letter-spacing:.3px;}
+  .export-select{width:100%;padding:9px 12px;border-radius:var(--radius);border:1px solid var(--border-default);font-size:12px;color:var(--text-primary);background:var(--bg-elevated);cursor:pointer;font-family:var(--font-sans);transition:border-color .2s;}
+  .export-select:focus{outline:none;border-color:var(--accent);}
+  .export-path-row{display:flex;gap:6px;}
+  .export-path-input{flex:1;padding:9px 12px;border-radius:var(--radius);border:1px solid var(--border-default);font-size:11px;color:var(--text-primary);background:var(--bg-elevated);font-family:var(--font-mono);}
+  .export-path-btn{padding:0 12px;border-radius:var(--radius);border:1px solid var(--border-default);background:var(--bg-elevated);font-size:11px;cursor:pointer;color:var(--text-secondary);transition:all .15s;font-family:var(--font-sans);}
+  .export-path-btn:hover{border-color:var(--accent);color:var(--accent);}
+  .export-submit{width:100%;padding:11px;border:none;border-radius:var(--radius);background:var(--accent-2);color:#fff;font-size:13px;font-weight:700;cursor:pointer;transition:all .2s;box-shadow:0 4px 16px rgba(249,115,22,.25);font-family:var(--font-sans);margin-top:4px;}
+  .export-submit:hover{background:#fb923c;transform:translateY(-1px);}
+  .export-prog{margin-top:12px;padding:12px;background:var(--bg-elevated);border-radius:var(--radius);border:1px solid var(--border-subtle);}
+  .export-prog-head{display:flex;justify-content:space-between;margin-bottom:6px;}
+  .export-prog-label{font-size:11px;color:var(--text-secondary);font-weight:500;}
+  .export-prog-pct{font-size:13px;font-weight:800;color:var(--accent);}
+  .export-prog-bar{height:6px;background:var(--bg-overlay);border-radius:3px;overflow:hidden;margin-bottom:6px;}
+  .export-prog-fill{height:100%;width:65%;background:linear-gradient(90deg,var(--accent),var(--green));border-radius:3px;animation:ep 4s ease-in-out infinite;}
+  @keyframes ep{0%,100%{width:65%}50%{width:82%}}
+  .export-prog-detail{display:flex;justify-content:space-between;font-size:9px;color:var(--text-tertiary);font-family:var(--font-mono);}
+
+  /* 右键菜单 */
+  .ctx-menu{width:200px;background:var(--bg-surface);border:1px solid var(--border-default);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;}
+  .ctx-item{display:flex;align-items:center;justify-content:space-between;padding:7px 12px;cursor:pointer;transition:background .1s;font-size:11px;color:var(--text-secondary);}
+  .ctx-item:hover{background:var(--accent-glow);color:var(--accent-light);}
+  .ctx-item .sc{font-size:9px;color:var(--text-disabled);font-family:var(--font-mono);}
+  .ctx-divider{height:1px;background:var(--border-subtle);margin:3px 0;}
+  .ctx-item.danger{color:var(--red);}
+  .ctx-item.danger:hover{background:rgba(244,63,94,.08);}
+</style>
+</head>
+<body>
+
+<div class="page-header">
+  <h1>LiteCut · 关键组件交互细节</h1>
+  <p>多轨时间轴 · 混音器 · 插件市场 · AE 特效导入 · 导出弹窗 · 右键菜单</p>
+</div>
+
+<div class="container">
+
+  <!-- ===== 1. 多轨道时间轴 ===== -->
+  <div class="section">
+    <div class="section-header"><span class="section-badge sb-1">组件 1</span><span class="section-title">多轨道时间轴</span></div>
+    <div class="tl-demo">
+      <div class="tl-toolbar">
+        <button class="tl-btn"><svg viewBox="0 0 16 16" style="width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.5"><line x1="12" y1="3" x2="4" y2="13"/><line x1="5" y1="3" x2="12" y2="3"/><line x1="4" y1="5" x2="4" y2="13"/></svg> 分割</button>
+        <button class="tl-btn"><svg viewBox="0 0 16 16" style="width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.5"><polyline points="2,4 3,4 14,4"/><path d="M13 4v9a1 1 0 01-1 1H4a1 1 0 01-1-1V4m2 0V3a1 1 0 011-1h4a1 1 0 011 1v1"/></svg> 删除</button>
+        <div class="tl-sep"></div>
+        <button class="tl-btn active"><svg viewBox="0 0 16 16" style="width:12px;height:12px;stroke:currentColor;fill:none;stroke-width:1.5"><path d="M8 1L1 5l7 3 7-3-7-4z"/><path d="M1 11l7 4 7-4"/></svg> 吸附</button>
+        <button class="tl-btn">+ 添加轨道</button>
+        <div class="tl-spacer"></div>
+        <span style="font-size:9px;color:var(--text-disabled);font-family:var(--font-mono);">4 轨道 · 6 片段</span>
+      </div>
+      <div class="tl-body">
+        <div class="tl-labels">
+          <div class="tl-label" style="height:20px;"></div>
+          <div class="tl-label"><div class="tl-label-dot" style="background:var(--accent-light)"></div>视频<div class="ctrl"><span title="静音">M</span><span title="锁定">L</span></div></div>
+          <div class="tl-label"><div class="tl-label-dot" style="background:var(--accent-3)"></div>音频 1<div class="ctrl"><span title="静音">M</span><span title="Solo">S</span></div></div>
+          <div class="tl-label"><div class="tl-label-dot" style="background:var(--green)"></div>音频 2<div class="ctrl"><span title="静音">M</span><span title="Solo">S</span></div></div>
+          <div class="tl-label"><div class="tl-label-dot" style="background:var(--pink)"></div>FX<div class="ctrl"><span title="静音">M</span><span title="锁定">L</span></div></div>
+        </div>
+        <div class="tl-tracks-area">
+          <div class="tl-ruler">
+            <span class="m">00:00</span><span>00:15</span><span class="m">00:30</span><span>00:45</span>
+            <span class="m">01:00</span><span>01:15</span><span class="m">01:30</span><span>01:45</span>
+            <span class="m">02:00</span><span>02:15</span><span class="m">02:30</span><span>02:45</span>
+            <span class="m">03:00</span><span>03:24</span>
+          </div>
+          <div class="tl-row">
+            <div class="tc tv1"><div class="tc-handle l"></div><span class="tc-name">vlog_A</span><div class="tc-handle r"></div></div>
+            <div class="tc tv2 sel"><div class="tc-handle l"></div><span class="tc-name">产品演示</span><div class="tc-handle r"></div><div class="tc-tools"><span class="tc-tool">✂</span><span class="tc-tool">📋</span><span class="tc-tool danger">🗑</span></div></div>
+            <div class="tc tv3"><div class="tc-handle l"></div><span class="tc-name">vlog_B</span><div class="tc-handle r"></div></div>
+            <div class="tc tv4"><div class="tc-handle l"></div><span class="tc-name">结尾</span><div class="tc-handle r"></div></div>
+          </div>
+          <div class="tl-row">
+            <div class="tc ta1 wave"><span class="tc-name">背景音乐</span></div>
+            <div class="tc ta2 wave"><span class="tc-name">BGM 续</span></div>
+          </div>
+          <div class="tl-row">
+            <div class="tc ta3 wave"><span class="tc-name">画外音_旁白</span></div>
+            <div class="tc ta4 wave"><span class="tc-name">音效</span></div>
+          </div>
+          <div class="tl-row">
+            <div class="tc tf1"><span class="tc-name">AE 粒子</span></div>
+            <div class="tc tf2"><span class="tc-name">AE 文字动画</span></div>
+          </div>
+          <div class="tl-ph"></div>
+        </div>
+      </div>
+    </div>
+    <div class="split split-2" style="margin-top:16px;">
+      <div class="card"><div class="card-body">
+        <p><strong>多轨道结构：</strong></p>
+        <ul>
+          <li>视频轨(V)：画面片段剪切、排序、裁剪</li>
+          <li>音频轨 1(A1)：背景音乐层</li>
+          <li>音频轨 2(A2)：画外音/音效叠加</li>
+          <li>FX 轨：AE 特效/转场的时间范围</li>
+          <li>「+ 添加轨道」可动态增加更多音频轨</li>
+        </ul>
+      </div></div>
+      <div class="card"><div class="card-body">
+        <p><strong>交互操作：</strong></p>
+        <ul>
+          <li>选中片段显示悬浮工具栏（✂/📋/🗑）</li>
+          <li>两侧裁剪手柄 hover 出现，拖拽裁剪入/出点</li>
+          <li>每轨道 M(静音)/S(Solo)/L(锁定) 独立控制</li>
+          <li>音频片段自动显示波形缩略图</li>
+          <li>吸附功能开启时自动对齐片段边界</li>
+        </ul>
+      </div></div>
+    </div>
+  </div>
+
+  <!-- ===== 2. 混音器 ===== -->
+  <div class="section">
+    <div class="section-header"><span class="section-badge sb-2">组件 2</span><span class="section-title">多音轨混音器</span></div>
+    <div class="split split-sidebar-r">
+      <div class="mixer-panel">
+        <div class="mixer-head">
+          <svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:var(--accent-3);fill:none;stroke-width:1.8"><path d="M2 10v4"/><path d="M6 6v12"/><path d="M10 8v8"/><path d="M14 4v16"/><path d="M18 8v8"/><path d="M22 10v4"/></svg>
+          混音面板
+        </div>
+        <div class="mixer-body">
+          <!-- A1 -->
+          <div class="mixer-ch">
+            <div class="mixer-db">-6dB</div>
+            <div style="display:flex;gap:4px;align-items:flex-end;">
+              <div class="mixer-fader">
+                <div class="mixer-fill" style="height:70%;background:linear-gradient(to top,var(--accent),var(--accent-3));border-radius:4px;"></div>
+                <div class="mixer-knob" style="bottom:68%;"></div>
+              </div>
+              <div class="mixer-vu"><div class="mixer-vu-fill" style="height:65%;background:linear-gradient(to top,var(--green),var(--yellow),var(--red));border-radius:2px;"></div></div>
+            </div>
+            <div class="mixer-btns"><div class="mixer-mute">M</div><div class="mixer-solo">S</div></div>
+            <div class="mixer-label" style="color:var(--accent-3)">A1</div>
+          </div>
+          <!-- A2 -->
+          <div class="mixer-ch">
+            <div class="mixer-db">0dB</div>
+            <div style="display:flex;gap:4px;align-items:flex-end;">
+              <div class="mixer-fader">
+                <div class="mixer-fill" style="height:50%;background:linear-gradient(to top,var(--green),var(--accent-3));border-radius:4px;"></div>
+                <div class="mixer-knob" style="bottom:48%;"></div>
+              </div>
+              <div class="mixer-vu"><div class="mixer-vu-fill" style="height:45%;background:linear-gradient(to top,var(--green),var(--yellow));border-radius:2px;"></div></div>
+            </div>
+            <div class="mixer-btns"><div class="mixer-mute">M</div><div class="mixer-solo">S</div></div>
+            <div class="mixer-label" style="color:var(--green)">A2</div>
+          </div>
+          <!-- FX -->
+          <div class="mixer-ch">
+            <div class="mixer-db">-12dB</div>
+            <div style="display:flex;gap:4px;align-items:flex-end;">
+              <div class="mixer-fader">
+                <div class="mixer-fill" style="height:35%;background:linear-gradient(to top,var(--pink),var(--purple));border-radius:4px;"></div>
+                <div class="mixer-knob" style="bottom:33%;"></div>
+              </div>
+              <div class="mixer-vu"><div class="mixer-vu-fill" style="height:30%;background:linear-gradient(to top,var(--green),var(--yellow));border-radius:2px;"></div></div>
+            </div>
+            <div class="mixer-btns"><div class="mixer-mute">M</div><div class="mixer-solo">S</div></div>
+            <div class="mixer-label" style="color:var(--pink)">FX</div>
+          </div>
+          <!-- 分隔 -->
+          <div style="width:1px;height:140px;background:var(--border-default);align-self:center;"></div>
+          <!-- Master -->
+          <div class="mixer-ch">
+            <div class="mixer-db" style="color:var(--accent-2);font-weight:700;">-3dB</div>
+            <div style="display:flex;gap:4px;align-items:flex-end;">
+              <div class="mixer-fader" style="width:10px;">
+                <div class="mixer-fill" style="height:58%;background:linear-gradient(to top,var(--accent-2),var(--yellow));border-radius:4px;"></div>
+                <div class="mixer-knob" style="bottom:56%;width:18px;left:-4px;"></div>
+              </div>
+              <div class="mixer-vu" style="width:5px;"><div class="mixer-vu-fill" style="height:52%;background:linear-gradient(to top,var(--green),var(--yellow),var(--red));border-radius:2px;"></div></div>
+            </div>
+            <div class="mixer-label" style="color:var(--accent-2);font-weight:800;">MST</div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card"><div class="card-body">
+          <p><strong>混音器功能：</strong></p>
+          <ul>
+            <li>每轨道独立音量推子（拖拽调节 dB 值）</li>
+            <li>实时 VU 电平表（绿→黄→红渐变）</li>
+            <li>M(Mute) 静音 / S(Solo) 独奏按钮</li>
+            <li>Master 总线音量控制，防止输出过载</li>
+            <li>右侧面板「混音」标签页触发，<span class="kbd">Ctrl+M</span></li>
+          </ul>
+        </div></div>
+        <div class="card"><div class="card-body">
+          <p><strong>高级音频功能（通过音频插件扩展）：</strong></p>
+          <ul>
+            <li>音量包络线：在时间轴上画关键帧曲线</li>
+            <li>淡入/淡出：线性、贝塞尔、指数曲线</li>
+            <li>EQ 均衡器：高/中/低频独立调节</li>
+            <li>AI 降噪：一键消除环境噪音</li>
+            <li>压缩器/限制器：动态范围控制</li>
+          </ul>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 3. 插件市场 ===== -->
+  <div class="section">
+    <div class="section-header"><span class="section-badge sb-3">组件 3</span><span class="section-title">插件市场</span></div>
+    <div class="market-grid">
+      <div class="market-card">
+        <div class="market-banner mb-ae"><span class="market-badge-ae">AE</span><div class="glow"></div><div class="icon-big" style="color:#a78bfa"><svg viewBox="0 0 24 24" style="width:32px;height:32px;stroke:currentColor;fill:none;stroke-width:1.5"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div></div>
+        <div class="market-body">
+          <div class="market-name">AE 特效桥接</div>
+          <div class="market-vendor">Adobe After Effects · <span class="market-stars">★★★★★</span></div>
+          <div class="market-desc">导入 .aep 工程和 AE 预设，粒子/文字动画/光效一键应用到 FX 轨道</div>
+          <div class="market-foot"><div class="market-tags"><span class="market-tag">特效</span><span class="market-tag">AE</span><span class="market-tag">动画</span></div><button class="market-install mi-active">● 已安装</button></div>
+        </div>
+      </div>
+      <div class="market-card">
+        <div class="market-banner mb-stab"><div class="glow"></div><div class="icon-big" style="color:#22d3ee"><svg viewBox="0 0 24 24" style="width:32px;height:32px;stroke:currentColor;fill:none;stroke-width:1.5"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg></div></div>
+        <div class="market-body">
+          <div class="market-name">AI 智能防抖</div>
+          <div class="market-vendor">LiteCut AI · <span class="market-stars">★★★★☆</span></div>
+          <div class="market-desc">深度学习驱动画面稳定，消除手持/运动场景抖动</div>
+          <div class="market-foot"><div class="market-tags"><span class="market-tag">AI</span><span class="market-tag">稳定</span></div><button class="market-install mi-active">● 已安装</button></div>
+        </div>
+      </div>
+      <div class="market-card">
+        <div class="market-banner mb-sub"><div class="glow"></div><div class="icon-big" style="color:#10b981"><svg viewBox="0 0 24 24" style="width:32px;height:32px;stroke:currentColor;fill:none;stroke-width:1.5"><path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z"/></svg></div></div>
+        <div class="market-body">
+          <div class="market-name">AI 字幕生成</div>
+          <div class="market-vendor">LiteCut AI · <span class="market-stars">★★★★★</span></div>
+          <div class="market-desc">Whisper 语音识别引擎，支持 30+ 语言自动字幕</div>
+          <div class="market-foot"><div class="market-tags"><span class="market-tag">AI</span><span class="market-tag">字幕</span></div><button class="market-install mi-install">+ 安装</button></div>
+        </div>
+      </div>
+      <div class="market-card">
+        <div class="market-banner mb-lut"><div class="glow"></div><div class="icon-big" style="color:#ec4899"><svg viewBox="0 0 24 24" style="width:32px;height:32px;stroke:currentColor;fill:none;stroke-width:1.5"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg></div></div>
+        <div class="market-body">
+          <div class="market-name">电影级 LUT 调色</div>
+          <div class="market-vendor">Color Lab · <span class="market-stars">★★★★☆</span></div>
+          <div class="market-desc">200+ 专业 LUT 预设，好莱坞/日系/赛博朋克风格</div>
+          <div class="market-foot"><div class="market-tags"><span class="market-tag">调色</span><span class="market-tag">LUT</span></div><button class="market-install mi-install">+ 安装</button></div>
+        </div>
+      </div>
+      <div class="market-card">
+        <div class="market-banner mb-trans"><div class="glow"></div><div class="icon-big" style="color:#93c5fd"><svg viewBox="0 0 24 24" style="width:32px;height:32px;stroke:currentColor;fill:none;stroke-width:1.5"><rect x="2" y="2" width="20" height="20" rx="2"/><line x1="12" y1="2" x2="12" y2="22"/></svg></div></div>
+        <div class="market-body">
+          <div class="market-name">高级转场包</div>
+          <div class="market-vendor">Motion FX · <span class="market-stars">★★★★☆</span></div>
+          <div class="market-desc">80+ 流畅转场动画：毛玻璃/果冻/闪白/缩放</div>
+          <div class="market-foot"><div class="market-tags"><span class="market-tag">转场</span><span class="market-tag">动画</span></div><button class="market-install mi-install">+ 安装</button></div>
+        </div>
+      </div>
+      <div class="market-card">
+        <div class="market-banner mb-denoise"><div class="glow"></div><div class="icon-big" style="color:#67e8f9"><svg viewBox="0 0 24 24" style="width:32px;height:32px;stroke:currentColor;fill:none;stroke-width:1.5"><path d="M2 10v4"/><path d="M6 6v12"/><path d="M10 8v8"/><path d="M14 4v16"/><path d="M18 8v8"/><path d="M22 10v4"/></svg></div></div>
+        <div class="market-body">
+          <div class="market-name">AI 音频降噪</div>
+          <div class="market-vendor">LiteCut AI · <span class="market-stars">★★★★★</span></div>
+          <div class="market-desc">深度学习降噪，消除风声/键盘声/环境白噪</div>
+          <div class="market-foot"><div class="market-tags"><span class="market-tag">AI</span><span class="market-tag">音频</span></div><button class="market-install mi-install">+ 安装</button></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 4. AE 特效导入 ===== -->
+  <div class="section">
+    <div class="section-header"><span class="section-badge sb-1">组件 4</span><span class="section-title">AE 特效导入</span></div>
+    <div class="split split-sidebar-r">
+      <div class="ae-import-demo">
+        <div class="ae-head">
+          <div class="ae-head-icon"><svg viewBox="0 0 24 24"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
+          <h4>AE 特效桥接 — 片头动画.aep</h4>
+        </div>
+        <div class="ae-body">
+          <div class="ae-comp">
+            <div class="ae-comp-head">
+              <div class="ae-comp-icon">C1</div>
+              <div>
+                <div class="ae-comp-name">主合成 — 片头标题</div>
+                <div class="ae-comp-meta">1920×1080 · 30fps · 5.0s</div>
+              </div>
+            </div>
+            <div class="ae-comp-layers">
+              <div class="ae-layer"><div class="ae-layer-dot" style="background:var(--purple)"></div> 粒子发射器 (Particular)</div>
+              <div class="ae-layer"><div class="ae-layer-dot" style="background:var(--accent-light)"></div> 文字图层 — "LiteCut"</div>
+              <div class="ae-layer"><div class="ae-layer-dot" style="background:var(--yellow)"></div> 光效图层 (Optical Flares)</div>
+              <div class="ae-layer"><div class="ae-layer-dot" style="background:var(--accent-3)"></div> 背景渐变</div>
+            </div>
+          </div>
+          <div class="ae-comp">
+            <div class="ae-comp-head">
+              <div class="ae-comp-icon">C2</div>
+              <div>
+                <div class="ae-comp-name">下三分之一字幕条</div>
+                <div class="ae-comp-meta">1920×200 · 30fps · 3.0s</div>
+              </div>
+            </div>
+            <div class="ae-comp-layers">
+              <div class="ae-layer"><div class="ae-layer-dot" style="background:var(--accent-light)"></div> 文字动画 — 名称</div>
+              <div class="ae-layer"><div class="ae-layer-dot" style="background:var(--green)"></div> 形状图层 — 底栏</div>
+            </div>
+          </div>
+          <div style="margin-top:12px;display:flex;gap:8px;">
+            <button style="flex:1;padding:8px;border-radius:6px;border:none;background:var(--accent);color:#fff;font-size:11px;font-weight:700;cursor:pointer;font-family:var(--font-sans);">应用到 FX 轨道</button>
+            <button style="flex:1;padding:8px;border-radius:6px;border:1px solid var(--border-default);background:transparent;color:var(--text-secondary);font-size:11px;font-weight:500;cursor:pointer;font-family:var(--font-sans);">预览效果</button>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;">
+        <div class="card"><div class="card-body">
+          <p><strong>AE 导入工作流：</strong></p>
+          <ul>
+            <li>安装「AE 特效桥接」插件后支持 .aep 文件</li>
+            <li>导入后自动解析合成(Composition)结构</li>
+            <li>展示每个合成的图层列表和时长/分辨率</li>
+            <li>选中合成 → 「应用到 FX 轨道」放入时间轴</li>
+            <li>「预览效果」在预览区实时查看 AE 渲染结果</li>
+          </ul>
+        </div></div>
+        <div class="card"><div class="card-body">
+          <p><strong>支持的 AE 资源类型：</strong></p>
+          <ul>
+            <li>.aep 工程文件 — 完整合成和图层</li>
+            <li>.aepx (XML) — 可编辑工程格式</li>
+            <li>.ffx — AE 预设/效果模板</li>
+            <li>.mogrt — Motion Graphics 模板</li>
+            <li>支持 Particular/Optical Flares 等常用插件效果</li>
+          </ul>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===== 5. 导出弹窗 + 右键菜单 ===== -->
+  <div class="section">
+    <div class="section-header"><span class="section-badge sb-4">组件 5</span><span class="section-title">导出弹窗 & 右键菜单</span></div>
+    <div class="split" style="grid-template-columns:400px 1fr;gap:20px;">
+      <div class="export-dialog">
+        <div class="export-head">
+          <h4><svg viewBox="0 0 24 24" style="width:16px;height:16px;stroke:var(--accent-2);fill:none;stroke-width:1.8"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="17,8 12,3 7,8"/><line x1="12" y1="3" x2="12" y2="15"/></svg> 导出视频</h4>
+          <div class="export-close">✕</div>
+        </div>
+        <div class="export-body">
+          <div class="export-preview"><span>▶ 预览最终效果</span></div>
+          <div class="export-stats">
+            <div class="export-stat"><div class="export-stat-val">03:24</div><div class="export-stat-label">总时长</div></div>
+            <div class="export-stat"><div class="export-stat-val">4</div><div class="export-stat-label">轨道数</div></div>
+            <div class="export-stat"><div class="export-stat-val">~52MB</div><div class="export-stat-label">预估大小</div></div>
+          </div>
+          <div class="export-field"><div class="export-field-label">输出格式</div><select class="export-select"><option>MP4 (H.264) — 兼容性最佳</option></select></div>
+          <div class="export-field"><div class="export-field-label">分辨率</div><select class="export-select"><option>1920 × 1080 (Full HD) — 推荐</option></select></div>
+          <div class="export-field"><div class="export-field-label">保存路径</div><div class="export-path-row"><input class="export-path-input" value="D:\Videos\output.mp4" readonly><button class="export-path-btn">浏览</button></div></div>
+          <button class="export-submit">🚀 开始导出</button>
+          <div class="export-prog">
+            <div class="export-prog-head"><span class="export-prog-label">正在导出...</span><span class="export-prog-pct">65%</span></div>
+            <div class="export-prog-bar"><div class="export-prog-fill"></div></div>
+            <div class="export-prog-detail"><span>02:13 / 03:24</span><span>剩余 ~32s</span></div>
+          </div>
+        </div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:16px;">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+          <div>
+            <div style="font-size:12px;font-weight:700;margin-bottom:10px;color:var(--text-secondary);">素材区右键菜单</div>
+            <div class="ctx-menu">
+              <div class="ctx-item"><span>📂 打开文件位置</span></div>
+              <div class="ctx-item"><span>✏ 重命名</span><span class="sc">F2</span></div>
+              <div class="ctx-item"><span>📋 复制路径</span></div>
+              <div class="ctx-divider"></div>
+              <div class="ctx-item"><span>➕ 添加到时间轴</span><span class="sc">Enter</span></div>
+              <div class="ctx-item"><span>📄 查看属性</span></div>
+              <div class="ctx-divider"></div>
+              <div class="ctx-item danger"><span>🗑 从素材库移除</span><span class="sc">Del</span></div>
+            </div>
+          </div>
+          <div>
+            <div style="font-size:12px;font-weight:700;margin-bottom:10px;color:var(--text-secondary);">时间轴片段右键菜单</div>
+            <div class="ctx-menu">
+              <div class="ctx-item"><span>✂ 分割</span><span class="sc">Ctrl+B</span></div>
+              <div class="ctx-item"><span>📋 复制片段</span><span class="sc">Ctrl+C</span></div>
+              <div class="ctx-item"><span>📎 粘贴</span><span class="sc">Ctrl+V</span></div>
+              <div class="ctx-divider"></div>
+              <div class="ctx-item"><span>🔗 合并选中</span></div>
+              <div class="ctx-item"><span>⏱ 调速</span></div>
+              <div class="ctx-item"><span>🧩 应用插件</span></div>
+              <div class="ctx-divider"></div>
+              <div class="ctx-item danger"><span>🗑 删除</span><span class="sc">Del</span></div>
+            </div>
+          </div>
+        </div>
+        <div class="card"><div class="card-body">
+          <p><strong>导出弹窗交互标注：</strong></p>
+          <ul>
+            <li><span class="kbd">Ctrl+E</span> 全局呼出，<span class="kbd">Esc</span> 关闭</li>
+            <li>简化 3 项参数：格式/分辨率/路径（新手友好）</li>
+            <li>「浏览」调用 Windows 原生文件保存对话框</li>
+            <li>导出进度：渐变进度条 + 百分比 + 剩余时间</li>
+            <li>完成后显示「打开文件夹」和「打开文件」</li>
+            <li>多轨道自动混合为单一输出文件</li>
+          </ul>
+        </div></div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>
